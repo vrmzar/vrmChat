@@ -26,11 +26,11 @@
 ## Этап 0. Подготовка (1–2 дня)
 
 - [x] Среда уже готова: Flutter 3.50.3, Android SDK 36 (`C:\dev\android-sdk`, `ANDROID_HOME` задан), JDK 17, эмулятор `dev_api36` (API 36, 4 ядра, 4 ГБ ОЗУ).
-- [x] Android Studio 2026.2.3.7 установлена в `C:\Program Files\Android\Android Studio` (по просьбе пользователя — для ручной работы; VS Code тоже работает). При первом запуске: мастер настройки (выбрать существующий SDK `C:\dev\android-sdk`) и плагины **Flutter** + **Dart** (Settings → Plugins → Marketplace).
+- [x] Android Studio 2026.2.3.7 установлена в `C:\Program Files\Android\Android Studio` (по просьбе пользователя — для ручной работы; VS Code тоже работает). Мастер настройки пройден, SDK выбран `C:\dev\android-sdk`. Плагины **Flutter 99.0.0** и **Dart 512.0.0** установлены вручную: Marketplace блокирует скачивание в регионе (экспортный контроль, HTTP 451), поэтому официальные zip взяты с CDN JetBrains (`C:\dev\android-studio-plugins\`) и распакованы в `%APPDATA%\Google\AndroidStudio2026.2.3\plugins`.
 - [x] Создан Flutter-проект `vrmchat` в `C:\dev\projects\vrmChat` (Android Studio, шаблон Flutter Application, Android-язык Kotlin): `applicationId` и `namespace` = `ru.vrmchat.app`, отображаемое имя `vrmChat` (поправлено вручную после мастера, т.к. он дал `ru.vrmchat.vrmchat`).
 - [ ] Включить на телефонах «Для разработчиков» → «Отладка по USB», проверить `adb devices` (сейчас ни один не подключён).
-- [ ] Создать **приватный** репозиторий на GitHub, `.gitignore` (`flutter create` уже даёт нужный).
-- [ ] Создать в проекте `AGENTS.md` для OpenCode: стек (Flutter 3.50 / Dart 3.14, Riverpod, go_router, Firebase SDK), версии, команды (`flutter run`, `flutter build apk --debug`, `flutter test`), правила («сверяйся с официальной документацией Firebase, не выдумывай API», «не коммить секреты и keystore»).
+- [x] Git-репозиторий и GitHub: создан **приватный** репозиторий `https://github.com/vrmzar/vrmChat`, `origin` настроен, ветка `main` отслеживает `origin/main`, оба коммита (`48acb90` — проект + план, `ce5f69b` — AGENTS.md) запушены. Автор коммитов `vrmzar <vrmstas@gmail.com>`, авторизация — Git Credential Manager (вход по одноразовому коду). `.gitignore` от Flutter исключает `build/`, `.dart_tool/`, `.idea/`, `android/local.properties`, keystore.
+- [x] Создан `AGENTS.md` для OpenCode: стек, версии, команды, правила (спрашивать перед изменениями, маленькие шаги, не выдумывать API, не коммитить секреты, не менять принятые решения).
 - [ ] Создать бесплатный Google-аккаунт, проект в Firebase Console и проект в Google Cloud; подключить тариф **Blaze** (карта) — он нужен для Cloud Functions (вход и push). Play Console **не нужен**.
 - [ ] Решить открытые вопросы (см. конец документа).
 
