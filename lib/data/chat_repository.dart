@@ -61,6 +61,51 @@ class Chat {
   }
 }
 
+/// Личные метаданные чата: `users/{uid}/chatMeta/{chatId}`.
+class ChatMeta {
+  const ChatMeta({this.lastReadAt});
+
+  final DateTime? lastReadAt;
+
+  factory ChatMeta.fromDocument(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final raw = doc.data()?['lastReadAt'];
+    return ChatMeta(lastReadAt: raw is Timestamp ? raw.toDate() : null);
+  }
+}
+
+/// Сообщение из `chats/{chatId}/messages/{messageId}`.
+class Message {
+  const Message({
+    required this.id,
+    required this.senderId,
+    required this.text,
+    this.sentAt,
+    this.isPending = false,
+  });
+
+  final String id;
+  final String senderId;
+  final String text;
+
+  /// Время отправки (серверное). `null` у сообщения, которое ещё не подтверждено.
+  final DateTime? sentAt;
+
+  /// Локальное сообщение, которое сервер ещё не подтвердил.
+  final bool isPending;
+
+  factory Message.fromDocument(DocumentSnapshot<Map<String, dynamic>> doc) {
+    final data = doc.data() ?? const <String, dynamic>{};
+    final rawSentAt = data['sentAt'];
+    return Message(
+      id: doc.id,
+      senderId: (data['senderId'] as String?) ?? '',
+      text: (data['text'] as String?) ?? '',
+      sentAt: rawSentAt is Timestamp ? rawSentAt.toDate() : null,
+      isPending: doc.metadata.hasPendingWrites,
+    );
+  }
+}
+
 /// Не удалось выполнить операцию с чатом (сеть, правила и т.п.).
 class ChatException implements Exception {
   const ChatException(this.message);
@@ -71,7 +116,7 @@ class ChatException implements Exception {
   String toString() => message;
 }
 
-/// Чаты в Firestore: поиск пользователя по @username и создание личных чатов.
+/// Чаты и сообщения в Firestore.
 class ChatRepository {
   ChatRepository(this._firestore);
 
@@ -95,6 +140,27 @@ class ChatRepository {
     return _firestore.collection('chats').doc(chatId).snapshots().map((doc) {
       if (!doc.exists) return null;
       return Chat.fromDocument(doc);
+    });
+  }
+
+  /// Поток личных чатов пользователя: свежие сверху.
+  ///
+  /// Запрос без `orderBy` (чтобы не заводить составной индекс) — сортируем
+  /// на клиенте по времени последнего сообщения (или создания чата).
+  Stream<List<Chat>> watchChats(String uid) {
+    return _firestore
+        .collection('chats')
+        .where('memberIds', arrayContains: uid)
+        .snapshots()
+        .map((snap) {
+      final chats = snap.docs.map(Chat.fromDocument).toList();
+      final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+      chats.sort((a, b) {
+        final aTime = a.lastMessageSentAt ?? a.createdAt ?? epoch;
+        final bTime = b.lastMessageSentAt ?? b.createdAt ?? epoch;
+        return bTime.compareTo(aTime);
+      });
+      return chats;
     });
   }
 
@@ -144,6 +210,111 @@ class ChatRepository {
 
     return chatId;
   }
+
+  /// Поток последних сообщений чата.
+  ///
+  /// Порядок: новые сверху (для `ListView(reverse: true)`). Сообщения, ещё не
+  /// подтверждённые сервером (у них `sentAt == null`), ставим в самое начало.
+  Stream<List<Message>> watchMessages(String chatId) {
+    return _firestore
+        .collection('chats')
+        .doc(chatId)
+        .collection('messages')
+        .orderBy('sentAt', descending: true)
+        .limit(ChatRules.messagesPageSize)
+        .snapshots()
+        .map((snap) {
+      final all = snap.docs.map(Message.fromDocument).toList();
+      final pending = all
+          .where((m) => m.isPending || m.sentAt == null)
+          .toList(growable: false);
+      final sent = all
+          .where((m) => !(m.isPending || m.sentAt == null))
+          .toList()
+        ..sort((a, b) => b.sentAt!.compareTo(a.sentAt!));
+      return <Message>[...pending, ...sent];
+    });
+  }
+
+  /// Отправляет текстовое сообщение.
+  ///
+  /// Один `batch`: создаём `messages/{id}` и обновляем `chats/{chatId}`
+  /// (`lastMessage`, `updatedAt`). Возвращает текст ошибки или `null`.
+  Future<String?> sendMessage({
+    required String chatId,
+    required String senderId,
+    required String text,
+  }) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.length > ChatRules.maxMessageLength) {
+      return 'Сообщение слишком длинное (максимум ${ChatRules.maxMessageLength} символов).';
+    }
+
+    final chatRef = _firestore.collection('chats').doc(chatId);
+    final messageRef = chatRef.collection('messages').doc();
+    final now = FieldValue.serverTimestamp();
+
+    final batch = _firestore.batch();
+    batch.set(messageRef, <String, dynamic>{
+      'senderId': senderId,
+      'text': trimmed,
+      'type': ChatRules.textMessageType,
+      'sentAt': now,
+    });
+    batch.update(chatRef, <String, dynamic>{
+      'lastMessage': <String, dynamic>{
+        'text': trimmed,
+        'senderId': senderId,
+        'type': ChatRules.textMessageType,
+        'sentAt': now,
+      },
+      'updatedAt': now,
+    });
+
+    try {
+      await batch.commit();
+      return null;
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') {
+        return 'Нет доступа к отправке сообщения. Проверьте правила Firestore.';
+      }
+      if (e.code == 'unavailable' || e.code == 'deadline-exceeded') {
+        return 'Нет соединения с интернетом. Сообщение отправится, когда связь появится.';
+      }
+      return 'Не удалось отправить сообщение. Попробуйте ещё раз.';
+    }
+  }
+
+  /// Поток личных метаданных чата (когда я последний раз его открывал).
+  Stream<ChatMeta?> watchChatMeta({
+    required String uid,
+    required String chatId,
+  }) {
+    return _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('chatMeta')
+        .doc(chatId)
+        .snapshots()
+        .map((doc) => doc.exists ? ChatMeta.fromDocument(doc) : null);
+  }
+
+  /// Отмечает чат прочитанным: `lastReadAt = serverTimestamp()`.
+  Future<void> markChatRead({
+    required String uid,
+    required String chatId,
+  }) async {
+    await _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('chatMeta')
+        .doc(chatId)
+        .set(
+          <String, dynamic>{'lastReadAt': FieldValue.serverTimestamp()},
+          SetOptions(merge: true),
+        );
+  }
 }
 
 /// Репозиторий чатов.
@@ -154,4 +325,22 @@ final chatRepositoryProvider = Provider<ChatRepository>((ref) {
 /// Поток чата по id.
 final chatProvider = StreamProvider.family<Chat?, String>((ref, chatId) {
   return ref.watch(chatRepositoryProvider).watchChat(chatId);
+});
+
+/// Поток списка чатов пользователя по uid.
+final chatsProvider = StreamProvider.family<List<Chat>, String>((ref, uid) {
+  return ref.watch(chatRepositoryProvider).watchChats(uid);
+});
+
+/// Поток последних сообщений чата по chatId.
+final messagesProvider = StreamProvider.family<List<Message>, String>((ref, chatId) {
+  return ref.watch(chatRepositoryProvider).watchMessages(chatId);
+});
+
+/// Поток личных метаданных чата (lastReadAt) для пары (uid, chatId).
+final chatMetaProvider =
+    StreamProvider.family<ChatMeta?, ({String uid, String chatId})>((ref, arg) {
+  return ref
+      .watch(chatRepositoryProvider)
+      .watchChatMeta(uid: arg.uid, chatId: arg.chatId);
 });

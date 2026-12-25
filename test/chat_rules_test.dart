@@ -21,4 +21,82 @@ void main() {
       expect(ChatRules.dmChatId('u1', 'u2'), ChatRules.dmChatId('u2', 'u1'));
     });
   });
+
+  group('ChatRules.hasUnread', () {
+    final sent = DateTime.utc(2026, 12, 26, 10, 0);
+    final earlier = DateTime.utc(2026, 12, 26, 9, 0);
+    final later = DateTime.utc(2026, 12, 26, 11, 0);
+
+    test('сообщений нет — непрочитанных нет', () {
+      expect(
+        ChatRules.hasUnread(
+          myUid: 'me',
+          lastMessageSenderId: null,
+          lastMessageSentAt: null,
+          lastReadAt: null,
+        ),
+        isFalse,
+      );
+    });
+
+    test('последнее сообщение моё — непрочитанных нет', () {
+      expect(
+        ChatRules.hasUnread(
+          myUid: 'me',
+          lastMessageSenderId: 'me',
+          lastMessageSentAt: sent,
+          lastReadAt: earlier,
+        ),
+        isFalse,
+      );
+    });
+
+    test('чужое сообщение, чат ещё не открывали — непрочитано', () {
+      expect(
+        ChatRules.hasUnread(
+          myUid: 'me',
+          lastMessageSenderId: 'other',
+          lastMessageSentAt: sent,
+          lastReadAt: null,
+        ),
+        isTrue,
+      );
+    });
+
+    test('чужое сообщение новее lastReadAt — непрочитано', () {
+      expect(
+        ChatRules.hasUnread(
+          myUid: 'me',
+          lastMessageSenderId: 'other',
+          lastMessageSentAt: sent,
+          lastReadAt: earlier,
+        ),
+        isTrue,
+      );
+    });
+
+    test('чужое сообщение старее lastReadAt — прочитано', () {
+      expect(
+        ChatRules.hasUnread(
+          myUid: 'me',
+          lastMessageSenderId: 'other',
+          lastMessageSentAt: sent,
+          lastReadAt: later,
+        ),
+        isFalse,
+      );
+    });
+
+    test('сообщение ровно в момент прочтения — прочитано', () {
+      expect(
+        ChatRules.hasUnread(
+          myUid: 'me',
+          lastMessageSenderId: 'other',
+          lastMessageSentAt: sent,
+          lastReadAt: sent,
+        ),
+        isFalse,
+      );
+    });
+  });
 }
