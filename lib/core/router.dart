@@ -6,43 +6,57 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth_repository.dart';
+import '../data/profile_repository.dart';
 import '../features/auth/create_key_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/chats/chats_screen.dart';
+import '../features/profile/profile_setup_screen.dart';
 import '../features/splash/splash_screen.dart';
 
-/// Маршруты приложения и правила перехода в зависимости от статуса входа.
+/// Статус пользователя для навигации.
+enum AppAuthStatus {
+  /// Сессия или профиль ещё загружаются — показываем заставку.
+  loading,
+
+  /// Сессии нет — доступны только экраны входа.
+  signedOut,
+
+  /// Вошёл, но профиля (`users/{uid}`) ещё нет — нужен экран создания профиля.
+  needsProfile,
+
+  /// Вошёл, профиль есть — доступны экраны приложения.
+  ready,
+}
+
+/// Маршруты приложения и правила перехода в зависимости от статуса.
 final routerProvider = Provider<GoRouter>((ref) {
-  final authRepository = ref.watch(authRepositoryProvider);
-  final authListenable = AuthRouterListenable(authRepository.authStateChanges());
-  ref.onDispose(authListenable.dispose);
+  final notifier = AppRouterNotifier(
+    authRepository: ref.watch(authRepositoryProvider),
+    profileRepository: ref.watch(profileRepositoryProvider),
+  );
+  ref.onDispose(notifier.dispose);
 
   return GoRouter(
     initialLocation: '/',
-    refreshListenable: authListenable,
+    refreshListenable: notifier,
     redirect: (context, state) {
-      final isSignedIn = authListenable.isSignedIn;
       final location = state.matchedLocation;
 
-      // Сессия ещё восстанавливается — показываем заставку.
-      if (isSignedIn == null) {
-        return location == '/' ? null : '/';
+      switch (notifier.status) {
+        case AppAuthStatus.loading:
+          return location == '/' ? null : '/';
+        case AppAuthStatus.signedOut:
+          const guestLocations = {'/welcome', '/create-key', '/login'};
+          return guestLocations.contains(location) ? null : '/welcome';
+        case AppAuthStatus.needsProfile:
+          return location == '/profile-setup' ? null : '/profile-setup';
+        case AppAuthStatus.ready:
+          return location == '/chats' ? null : '/chats';
       }
-
-      if (!isSignedIn) {
-        const guestLocations = {'/welcome', '/create-key', '/login'};
-        return guestLocations.contains(location) ? null : '/welcome';
-      }
-
-      // Вошедшему пользователю доступны только экраны приложения (пока — чаты).
-      return location == '/chats' ? null : '/chats';
     },
     routes: [
-      GoRoute(
-        path: '/',
-        builder: (context, state) => const SplashScreen(),
-      ),
+      GoRoute(path: '/', builder: (context, state) => const SplashScreen()),
       GoRoute(
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),
@@ -56,34 +70,68 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
-        path: '/chats',
-        builder: (context, state) => const ChatsScreen(),
+        path: '/profile-setup',
+        builder: (context, state) => const ProfileSetupScreen(),
       ),
+      GoRoute(path: '/chats', builder: (context, state) => const ChatsScreen()),
     ],
   );
 });
 
-/// Слушает Firebase Auth и сообщает GoRouter, когда меняется статус входа.
-class AuthRouterListenable extends ChangeNotifier {
-  AuthRouterListenable(Stream<User?> stream) {
-    _subscription = stream.listen((user) {
-      final next = user != null;
-      if (_isSignedIn != next) {
-        _isSignedIn = next;
-        notifyListeners();
-      }
-    });
+/// Следит за входом (Firebase Auth) и профилем (Firestore) и сообщает GoRouter,
+/// куда направить пользователя.
+class AppRouterNotifier extends ChangeNotifier {
+  AppRouterNotifier({
+    required AuthRepository authRepository,
+    required this.profileRepository,
+  }) {
+    _authSubscription = authRepository.authStateChanges().listen(_onAuthChanged);
   }
 
-  late final StreamSubscription<User?> _subscription;
-  bool? _isSignedIn;
+  final ProfileRepository profileRepository;
+  late final StreamSubscription<User?> _authSubscription;
+  StreamSubscription<UserProfile?>? _profileSubscription;
 
-  /// `null` — статус ещё неизвестен (идёт загрузка сессии).
-  bool? get isSignedIn => _isSignedIn;
+  AppAuthStatus _status = AppAuthStatus.loading;
+
+  AppAuthStatus get status => _status;
+
+  void _setStatus(AppAuthStatus next) {
+    if (_status == next) return;
+    _status = next;
+    notifyListeners();
+  }
+
+  void _onAuthChanged(User? user) {
+    _profileSubscription?.cancel();
+    _profileSubscription = null;
+
+    if (user == null) {
+      _setStatus(AppAuthStatus.signedOut);
+      return;
+    }
+
+    _setStatus(AppAuthStatus.loading);
+    _profileSubscription =
+        profileRepository.watchProfile(user.uid).listen(
+      (profile) {
+        _setStatus(
+          profile == null ? AppAuthStatus.needsProfile : AppAuthStatus.ready,
+        );
+      },
+      onError: (Object error) {
+        // Профиль прочитать не удалось (например, нет сети при первом входе) —
+        // остаёмся на заставке; поток попробует переподключиться сам.
+        debugPrint('Не удалось прочитать профиль: $error');
+        _setStatus(AppAuthStatus.loading);
+      },
+    );
+  }
 
   @override
   void dispose() {
-    _subscription.cancel();
+    _authSubscription.cancel();
+    _profileSubscription?.cancel();
     super.dispose();
   }
 }

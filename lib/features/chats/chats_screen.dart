@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth_repository.dart';
+import '../../data/profile_repository.dart';
 
 /// Заглушка экрана чатов: показывается после входа, пока нет списка чатов.
 class ChatsScreen extends ConsumerWidget {
@@ -11,7 +12,8 @@ class ChatsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final user = ref.watch(authRepositoryProvider).currentUser;
+    final uid = ref.watch(authRepositoryProvider).currentUser?.uid;
+    final profile = uid == null ? null : ref.watch(profileProvider(uid)).value;
 
     return Scaffold(
       appBar: AppBar(
@@ -30,17 +32,30 @@ class ChatsScreen extends ConsumerWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.check_circle_outline, size: 56, color: colors.primary),
-              const SizedBox(height: 16),
-              Text(
-                'Вы вошли в аккаунт',
-                style: theme.textTheme.titleLarge,
-                textAlign: TextAlign.center,
+              CircleAvatar(
+                radius: 36,
+                child: Text(
+                  _initials(profile?.displayName),
+                  style: theme.textTheme.headlineSmall,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 16),
+              if (profile != null) ...[
+                Text(
+                  profile.displayName,
+                  style: theme.textTheme.titleLarge,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '@${profile.username}',
+                  style: theme.textTheme.bodyLarge?.copyWith(color: colors.primary),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 24),
+              ],
               Text(
-                'Здесь появится список чатов — это следующий шаг.\n\n'
-                'Ваш ID: ${user?.uid ?? '—'}',
+                'Здесь появится список чатов — это следующий шаг.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -51,5 +66,12 @@ class ChatsScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Первая буква имени для аватара-заглушки.
+  String _initials(String? name) {
+    final trimmed = (name ?? '').trim();
+    if (trimmed.isEmpty) return '?';
+    return trimmed.characters.first.toUpperCase();
   }
 }
