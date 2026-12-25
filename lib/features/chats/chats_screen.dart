@@ -27,18 +27,36 @@ class ChatsScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('vrmChat'),
-            if (profile != null)
-              Text(
-                '@${profile.username}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-          ],
+        title: InkWell(
+          borderRadius: BorderRadius.circular(8),
+          onTap: () => context.push('/profile-edit'),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('vrmChat'),
+                if (profile != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '@${profile.username}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.edit_outlined,
+                        size: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
         actions: [
           IconButton(

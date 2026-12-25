@@ -19,6 +19,16 @@ service cloud.firestore {
       return v is string && v.size() > 0 && v.size() <= maxLen;
     }
 
+    // Допустимый preview последнего сообщения в чате (используется в chats.update).
+    function isValidLastMessage(m, members) {
+      return m is map
+        && m.keys().hasOnly(['text', 'senderId', 'type', 'sentAt'])
+        && m.senderId in members
+        && m.type == 'text'
+        && isNonEmptyString(m.text, 4096)
+        && m.sentAt is timestamp;
+    }
+
     // Пользователи
     match /users/{uid} {
       allow read: if isSignedIn();
@@ -66,28 +76,31 @@ service cloud.firestore {
         && request.resource.data.memberIds.size() == 2
         && request.auth.uid in request.resource.data.memberIds
         && request.resource.data.memberIds[0] != request.resource.data.memberIds[1]
-        && request.resource.data.createdBy == request.auth.uid
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdBy == request.auth.uid;
+      // lastMessage может обновить любой участник (отправка сообщения или удаление последнего):
+      // новый preview обязан быть корректным сообщением от одного из участников.
       allow update: if isSignedIn()
         && request.auth.uid in resource.data.memberIds
         && request.resource.data.memberIds == resource.data.memberIds
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'updatedAt'])
-        && request.resource.data.lastMessage.senderId == request.auth.uid
-        && request.resource.data.lastMessage.type == 'text'
-        && isNonEmptyString(request.resource.data.lastMessage.text, 4096)
-        && request.resource.data.lastMessage.sentAt == request.time;
+        && (!('lastMessage' in request.resource.data)
+          || isValidLastMessage(request.resource.data.lastMessage, resource.data.memberIds));
       allow delete: if false;
 
       match /messages/{messageId} {
         allow read: if isSignedIn() && request.auth.uid in chatDoc(chatId).memberIds;
         allow create: if isSignedIn()
           && request.auth.uid in chatDoc(chatId).memberIds
-          && request.resource.data.keys().hasOnly(['senderId', 'text', 'type', 'sentAt'])
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'type', 'sentAt', 'replyToId'])
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.type == 'text'
           && isNonEmptyString(request.resource.data.text, 4096)
-          && request.resource.data.sentAt == request.time;
-        allow update, delete: if false;
+          && request.resource.data.sentAt == request.time
+          && (!('replyToId' in request.resource.data) || request.resource.data.replyToId is string);
+        // Редактирование сообщений в MVP не поддерживается.
+        allow update: if false;
+        // Автор может удалить своё сообщение.
+        allow delete: if isSignedIn() && resource.data.senderId == request.auth.uid;
       }
     }
 

@@ -13,6 +13,7 @@ import '../features/auth/welcome_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/chats/chats_screen.dart';
 import '../features/chats/new_chat_screen.dart';
+import '../features/profile/profile_edit_screen.dart';
 import '../features/profile/profile_setup_screen.dart';
 import '../features/splash/splash_screen.dart';
 
@@ -56,6 +57,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         case AppAuthStatus.ready:
           final allowed = location == '/chats' ||
               location == '/new-chat' ||
+              location == '/profile-edit' ||
               location.startsWith('/chat/');
           return allowed ? null : '/chats';
       }
@@ -82,6 +84,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/new-chat',
         builder: (context, state) => const NewChatScreen(),
+      ),
+      GoRoute(
+        path: '/profile-edit',
+        builder: (context, state) => const ProfileEditScreen(),
       ),
       GoRoute(
         path: '/chat/:chatId',

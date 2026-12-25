@@ -31,6 +31,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   bool _loadingOlder = false;
   bool _hasMoreOlder = true;
+  Message? _replyTo;
 
   @override
   void initState() {
@@ -101,6 +102,75 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  void _startReply(Message message) {
+    setState(() => _replyTo = message);
+    _focusNode.requestFocus();
+  }
+
+  /// Меню по долгому нажатию на сообщение: «Ответить» и (для своих) «Удалить».
+  Future<void> _showMessageActions(Message message) async {
+    final myUid = ref.read(authRepositoryProvider).currentUser?.uid;
+    final isMine = message.senderId == myUid;
+    final theme = Theme.of(context);
+    await showModalBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: Text(
+                message.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.reply_rounded),
+              title: const Text('Ответить'),
+              onTap: () {
+                Navigator.of(sheetContext).pop();
+                _startReply(message);
+              },
+            ),
+            if (isMine)
+              ListTile(
+                leading: Icon(
+                  Icons.delete_outline_rounded,
+                  color: theme.colorScheme.error,
+                ),
+                title: Text(
+                  'Удалить',
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _deleteMessage(message);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteMessage(Message message) async {
+    final error = await ref.read(chatRepositoryProvider).deleteMessage(
+          chatId: widget.chatId,
+          messageId: message.id,
+        );
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
+    } else if (_replyTo?.id == message.id) {
+      setState(() => _replyTo = null);
+    }
+  }
+
   Future<void> _send() async {
     final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     if (uid == null) return;
@@ -108,13 +178,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final text = _controller.text.trim();
     if (text.isEmpty) return;
 
+    final replyToId = _replyTo?.id;
     // Поле очищаем сразу: сообщение появится в списке локально («отправляется…»),
     // а после подтверждения сервером получит настоящее время.
     _controller.clear();
+    if (_replyTo != null) setState(() => _replyTo = null);
     final error = await ref.read(chatRepositoryProvider).sendMessage(
           chatId: widget.chatId,
           senderId: uid,
           text: text,
+          replyToId: replyToId,
         );
     if (error != null && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -273,6 +346,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           _MessageBubble(
                             message: message,
                             isMine: message.senderId == myUid,
+                            replyTo: message.replyToId == null
+                                ? null
+                                : _known[message.replyToId],
+                            replyAuthor: message.replyToId == null
+                                ? null
+                                : (_known[message.replyToId]?.senderId == myUid
+                                    ? 'Вы'
+                                    : (other?.displayName ?? 'Собеседник')),
+                            onLongPress: () => _showMessageActions(message),
                           ),
                         ],
                       );
@@ -285,6 +367,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               controller: _controller,
               focusNode: _focusNode,
               onSend: _send,
+              replyTo: _replyTo,
+              replyAuthor: _replyTo == null
+                  ? null
+                  : (_replyTo!.senderId == myUid
+                      ? 'Вы'
+                      : (other?.displayName ?? 'Собеседник')),
+              onCancelReply: () => setState(() => _replyTo = null),
             ),
           ],
         ),
@@ -365,10 +454,19 @@ class _DateSeparator extends StatelessWidget {
 
 /// Пузырь сообщения: свои — справа и цветные, чужие — слева.
 class _MessageBubble extends StatelessWidget {
-  const _MessageBubble({required this.message, required this.isMine});
+  const _MessageBubble({
+    required this.message,
+    required this.isMine,
+    required this.replyTo,
+    required this.replyAuthor,
+    required this.onLongPress,
+  });
 
   final Message message;
   final bool isMine;
+  final Message? replyTo;
+  final String? replyAuthor;
+  final VoidCallback onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -383,7 +481,9 @@ class _MessageBubble extends StatelessWidget {
     final metaText =
         pending ? 'отправляется…' : formatChatTime(message.sentAt);
 
-    return Align(
+    return GestureDetector(
+      onLongPress: onLongPress,
+      child: Align(
       alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 3),
@@ -404,6 +504,46 @@ class _MessageBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (message.replyToId != null) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: foreground.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border(
+                    left: BorderSide(
+                      color: foreground.withValues(alpha: 0.5),
+                      width: 3,
+                    ),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      replyTo == null
+                          ? 'Сообщение недоступно'
+                          : (replyAuthor ?? ''),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: foreground.withValues(alpha: 0.8),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    if (replyTo != null)
+                      Text(
+                        replyTo!.text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: foreground.withValues(alpha: 0.8),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
             Text(
               message.text,
               style: theme.textTheme.bodyLarge?.copyWith(color: foreground),
@@ -419,6 +559,7 @@ class _MessageBubble extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 }
@@ -429,11 +570,17 @@ class _Composer extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.onSend,
+    required this.replyTo,
+    required this.replyAuthor,
+    required this.onCancelReply,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onSend;
+  final Message? replyTo;
+  final String? replyAuthor;
+  final VoidCallback onCancelReply;
 
   @override
   Widget build(BuildContext context) {
@@ -445,7 +592,16 @@ class _Composer extends StatelessWidget {
         color: colors.surface,
         border: Border(top: BorderSide(color: colors.outlineVariant)),
       ),
-      child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (replyTo != null)
+            _ReplyPreview(
+              message: replyTo!,
+              author: replyAuthor ?? '',
+              onCancel: onCancelReply,
+            ),
+          Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           Expanded(
@@ -477,6 +633,68 @@ class _Composer extends StatelessWidget {
             onPressed: onSend,
             tooltip: 'Отправить',
             icon: const Icon(Icons.send_rounded),
+          ),
+        ],
+      ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Превью ответа над полем ввода.
+class _ReplyPreview extends StatelessWidget {
+  const _ReplyPreview({
+    required this.message,
+    required this.author,
+    required this.onCancel,
+  });
+
+  final Message message;
+  final String author;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Ответ: $author',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  message.text,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onCancel,
+            tooltip: 'Отменить ответ',
+            icon: const Icon(Icons.close_rounded, size: 18),
           ),
         ],
       ),

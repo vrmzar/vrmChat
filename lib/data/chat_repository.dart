@@ -80,12 +80,16 @@ class Message {
     required this.senderId,
     required this.text,
     this.sentAt,
+    this.replyToId,
     this.isPending = false,
   });
 
   final String id;
   final String senderId;
   final String text;
+
+  /// Id сообщения, на которое это сообщение отвечает (если это ответ).
+  final String? replyToId;
 
   /// Время отправки (серверное). `null` у сообщения, которое ещё не подтверждено.
   final DateTime? sentAt;
@@ -100,6 +104,7 @@ class Message {
       id: doc.id,
       senderId: (data['senderId'] as String?) ?? '',
       text: (data['text'] as String?) ?? '',
+      replyToId: data['replyToId'] as String?,
       sentAt: rawSentAt is Timestamp ? rawSentAt.toDate() : null,
       isPending: doc.metadata.hasPendingWrites,
     );
@@ -262,6 +267,7 @@ class ChatRepository {
     required String chatId,
     required String senderId,
     required String text,
+    String? replyToId,
   }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return null;
@@ -279,6 +285,7 @@ class ChatRepository {
       'text': trimmed,
       'type': ChatRules.textMessageType,
       'sentAt': now,
+      'replyToId': ?replyToId,
     });
     batch.update(chatRef, <String, dynamic>{
       'lastMessage': <String, dynamic>{
@@ -301,6 +308,70 @@ class ChatRepository {
         return 'Нет соединения с интернетом. Сообщение отправится, когда связь появится.';
       }
       return 'Не удалось отправить сообщение. Попробуйте ещё раз.';
+    }
+  }
+
+  /// Удаляет сообщение (правило Firestore разрешает только автору).
+  ///
+  /// Если удаляемое сообщение было последним в чате, в том же batch обновляем
+  /// `chat.lastMessage` на предыдущее оставшееся сообщение (или убираем поле).
+  /// Возвращает текст ошибки или `null`.
+  Future<String?> deleteMessage({
+    required String chatId,
+    required String messageId,
+  }) async {
+    final chatRef = _firestore.collection('chats').doc(chatId);
+    final messagesRef = chatRef.collection('messages');
+
+    try {
+      final latest = await messagesRef
+          .orderBy('sentAt', descending: true)
+          .limit(2)
+          .get();
+
+      Message? replacement;
+      for (final doc in latest.docs) {
+        if (doc.id == messageId) continue;
+        final candidate = Message.fromDocument(doc);
+        if (candidate.sentAt != null) {
+          replacement = candidate;
+          break;
+        }
+      }
+
+      final batch = _firestore.batch();
+      batch.delete(messagesRef.doc(messageId));
+
+      final deletingLast =
+          latest.docs.isNotEmpty && latest.docs.first.id == messageId;
+      if (deletingLast) {
+        final now = FieldValue.serverTimestamp();
+        if (replacement != null) {
+          batch.update(chatRef, <String, dynamic>{
+            'lastMessage': <String, dynamic>{
+              'text': replacement.text,
+              'senderId': replacement.senderId,
+              'type': ChatRules.textMessageType,
+              'sentAt': Timestamp.fromDate(replacement.sentAt!),
+            },
+            'updatedAt': now,
+          });
+        } else {
+          batch.update(chatRef, <String, dynamic>{
+            'lastMessage': FieldValue.delete(),
+            'updatedAt': now,
+          });
+        }
+      }
+
+      await batch.commit();
+      return null;
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') return 'Нельзя удалить это сообщение.';
+      if (e.code == 'unavailable' || e.code == 'deadline-exceeded') {
+        return 'Нет соединения с интернетом. Попробуйте ещё раз.';
+      }
+      return 'Не удалось удалить сообщение. Попробуйте ещё раз.';
     }
   }
 
