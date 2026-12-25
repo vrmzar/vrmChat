@@ -25,4 +25,32 @@ void main() {
       );
     });
   });
+
+  group('isSameDay', () {
+    test('один день — true, разные — false', () {
+      expect(isSameDay(DateTime(2026, 12, 26, 0, 1), DateTime(2026, 12, 26, 23, 59)), isTrue);
+      expect(isSameDay(DateTime(2026, 12, 26, 23, 59), DateTime(2026, 12, 27, 0, 1)), isFalse);
+    });
+  });
+
+  group('formatDateSeparator', () {
+    final now = DateTime(2026, 12, 26, 15, 0);
+
+    test('сегодня', () {
+      expect(formatDateSeparator(DateTime(2026, 12, 26, 0, 5), now: now), 'Сегодня');
+    });
+
+    test('вчера', () {
+      expect(formatDateSeparator(DateTime(2026, 12, 25, 23, 59), now: now), 'Вчера');
+    });
+
+    test('раньше в этом году — день и месяц', () {
+      expect(formatDateSeparator(DateTime(2026, 12, 24, 10, 0), now: now), '24 декабря');
+      expect(formatDateSeparator(DateTime(2026, 1, 3, 10, 0), now: now), '3 января');
+    });
+
+    test('прошлый год — с годом', () {
+      expect(formatDateSeparator(DateTime(2025, 12, 31, 10, 0), now: now), '31 декабря 2025');
+    });
+  });
 }

@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,7 +9,8 @@ import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
 import '../../data/profile_repository.dart';
 
-/// Экран чата: сообщения в реальном времени и поле ввода.
+/// Экран чата: сообщения в реальном времени, подгрузка старых при прокрутке
+/// вверх, разделители дат и поле ввода.
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key, required this.chatId});
 
@@ -20,18 +23,38 @@ class ChatScreen extends ConsumerStatefulWidget {
 class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _controller = TextEditingController();
   final _focusNode = FocusNode();
+  final _scrollController = ScrollController();
+
+  /// Все когда-либо показанные сообщения (по id) — чтобы не терять старые,
+  /// когда окно последних 30 сдвигается от новых сообщений.
+  final LinkedHashMap<String, Message> _known = LinkedHashMap();
+
+  bool _loadingOlder = false;
+  bool _hasMoreOlder = true;
 
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _markRead());
   }
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _controller.dispose();
     _focusNode.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    // Список перевёрнут: «верх» (старые сообщения) — у maxScrollExtent.
+    if (position.pixels >= position.maxScrollExtent - 250) {
+      _loadOlder();
+    }
   }
 
   void _markRead() {
@@ -41,6 +64,41 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .read(chatRepositoryProvider)
         .markChatRead(uid: uid, chatId: widget.chatId)
         .catchError((Object _) {});
+  }
+
+  Future<void> _loadOlder() async {
+    if (_loadingOlder || !_hasMoreOlder) return;
+
+    DateTime? oldest;
+    for (final message in _known.values) {
+      final sentAt = message.sentAt;
+      if (sentAt == null) continue;
+      if (oldest == null || sentAt.isBefore(oldest)) oldest = sentAt;
+    }
+    if (oldest == null) return;
+
+    setState(() => _loadingOlder = true);
+    try {
+      final page = await ref.read(chatRepositoryProvider).fetchOlderMessages(
+            widget.chatId,
+            before: oldest,
+          );
+      if (!mounted) return;
+      setState(() {
+        for (final message in page) {
+          _known.putIfAbsent(message.id, () => message);
+        }
+        _hasMoreOlder = page.length >= ChatRules.messagesPageSize;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось загрузить старые сообщения.')),
+      );
+      setState(() => _hasMoreOlder = false);
+    } finally {
+      if (mounted) setState(() => _loadingOlder = false);
+    }
   }
 
   Future<void> _send() async {
@@ -65,6 +123,22 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  /// Порядок для отображения (сверху вниз в `ListView(reverse: true)` —
+  /// снизу вверх по индексу): новые первыми, ещё не подтверждённые — в самом начале.
+  List<Message> _orderedMessages() {
+    final pending = <Message>[];
+    final dated = <Message>[];
+    for (final message in _known.values) {
+      if (message.isPending || message.sentAt == null) {
+        pending.add(message);
+      } else {
+        dated.add(message);
+      }
+    }
+    dated.sort((a, b) => b.sentAt!.compareTo(a.sentAt!));
+    return <Message>[...pending.reversed, ...dated];
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -77,6 +151,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final other =
         otherUid == null ? null : ref.watch(profileProvider(otherUid)).value;
     final messagesAsync = ref.watch(messagesProvider(widget.chatId));
+
+    final live = messagesAsync.value ?? const <Message>[];
+    for (final message in live) {
+      _known[message.id] = message;
+    }
 
     // Пока экран открыт, каждое обновление списка сообщений отмечает чат прочитанным.
     ref.listen<AsyncValue<List<Message>>>(
@@ -120,7 +199,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     ),
                   ),
                 ),
-                data: (messages) {
+                data: (_) {
+                  final messages = _orderedMessages();
                   if (messages.isEmpty) {
                     return Center(
                       child: Padding(
@@ -153,18 +233,48 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                     );
                   }
 
+                  final now = DateTime.now();
                   return ListView.builder(
+                    controller: _scrollController,
                     reverse: true,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 12,
                     ),
-                    itemCount: messages.length,
+                    // +1 — индикатор подгрузки старых сообщений в самом «верху».
+                    itemCount: messages.length + 1,
                     itemBuilder: (context, index) {
+                      if (index == messages.length) {
+                        return _OlderLoader(
+                          loading: _loadingOlder,
+                          hasMore: _hasMoreOlder,
+                        );
+                      }
+
                       final message = messages[index];
-                      return _MessageBubble(
-                        message: message,
-                        isMine: message.senderId == myUid,
+                      final older = index + 1 < messages.length
+                          ? messages[index + 1]
+                          : null;
+                      final messageTime = message.sentAt ?? now;
+                      final olderTime = older?.sentAt ?? now;
+                      final showDateSeparator = older == null ||
+                          !isSameDay(messageTime, olderTime);
+
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (showDateSeparator)
+                            _DateSeparator(
+                              label: formatDateSeparator(
+                                message.sentAt,
+                                now: now,
+                              ),
+                            ),
+                          _MessageBubble(
+                            message: message,
+                            isMine: message.senderId == myUid,
+                          ),
+                        ],
                       );
                     },
                   );
@@ -177,6 +287,76 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               onSend: _send,
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Индикатор вверху списка: идёт подгрузка старых сообщений / они закончились.
+class _OlderLoader extends StatelessWidget {
+  const _OlderLoader({required this.loading, required this.hasMore});
+
+  final bool loading;
+  final bool hasMore;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (loading) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: SizedBox(
+            height: 22,
+            width: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    if (!hasMore) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Center(
+          child: Text(
+            'Начало переписки',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      );
+    }
+    return const SizedBox(height: 8);
+  }
+}
+
+/// Подпись-разделитель дня («Сегодня», «Вчера», «25 декабря»).
+class _DateSeparator extends StatelessWidget {
+  const _DateSeparator({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
         ),
       ),
     );

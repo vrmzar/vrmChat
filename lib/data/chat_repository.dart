@@ -236,6 +236,24 @@ class ChatRepository {
     });
   }
 
+  /// Загружает порцию сообщений старше [before] (по возрастанию возраста):
+  /// `orderBy sentAt desc, startAfter(before), limit`.
+  Future<List<Message>> fetchOlderMessages(
+    String chatId, {
+    required DateTime before,
+    int limit = ChatRules.messagesPageSize,
+  }) async {
+    final snap = await _firestore
+        .collection('chats')
+        .doc(chatId)
+        .collection('messages')
+        .orderBy('sentAt', descending: true)
+        .startAfter([Timestamp.fromDate(before)])
+        .limit(limit)
+        .get();
+    return snap.docs.map(Message.fromDocument).toList(growable: false);
+  }
+
   /// Отправляет текстовое сообщение.
   ///
   /// Один `batch`: создаём `messages/{id}` и обновляем `chats/{chatId}`
