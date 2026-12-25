@@ -44,7 +44,7 @@
 - Состояние — Riverpod (`flutter_riverpod` 3.5.0), навигация — `go_router` 18.2.1; для PBKDF2/SHA-256 — `cryptography` 2.9.0.
 - Firebase SDK: `firebase_core` 5.3.0, `firebase_auth` 7.2.0, `cloud_firestore` 7.3.0 — подключены; `cloud_functions` не нужен (Spark).
 - Структура `lib/`: `app.dart` (тема), `core/` (`router.dart`, `phrase/`, `profile/`), `features/` (`splash`, `auth`, `profile`, `chats`), `data/` (`auth_repository.dart`, `profile_repository.dart` — прячут Firebase).
-- Сделаны экраны: Splash, Welcome (две кнопки), «Придумать ключ», «Войти по ключу», «Профиль» (`/profile-setup`), Chats (заглушка с именем и @username). Позже: Chat, NewChat.
+- Сделаны экраны: Splash, Welcome (две кнопки), «Придумать ключ», «Войти по ключу», «Профиль» (`/profile-setup`), Chats (заглушка с именем и @username), «Новый чат» (`/new-chat`), Chat (`/chat/:chatId`, пока заглушка).
 
 **Критерий готовности:** навигация между экранами, светлая/тёмная тема, `flutter build apk --debug` проходит.
 
@@ -79,7 +79,7 @@ users/{uid}/tokens/{token}:           fcmToken, updatedAt   — этап 4 (ес
 Каждая фича — отдельный коммит:
 
 1. ✅ **Вход по трём словам и профиль — сделано и проверено на эмуляторе.** Экраны Welcome / «Придумать ключ» (правила фразы 3 слова, только буквы, 6–30 символов, все разные; вывод ключа v1: SHA-256 → email, PBKDF2-HMAC-SHA256 310 000 итераций → пароль; `createUserWithEmailAndPassword`, занятая фраза → «Такая фраза уже используется», вход не выполняется) / «Войти по ключу» (`signInWithEmailAndPassword`, ошибка → «Неверная фраза»); выход. Профиль: имя (2–32) и @username (3–20, латиница/цифры/`_`, с буквы) → транзакция `usernames/{username} = {uid}` + `users/{uid} = {displayName, username, createdAt, updatedAt}`; занятый username → ошибка. Роутер (`AppRouterNotifier`): нет сессии → `/welcome`; вошёл, профиля нет → `/profile-setup`; профиль есть → `/chats`. Тесты: `test/phrase_test.dart` (14), `test/profile_rules_test.dart` (9).
-2. **Поиск пользователя по @username** и создание личного чата. `chatId` детерминированный: `sorted(uids).join("-")` — дубли чатов невозможны.
+2. ✅ **Поиск по @username и создание личного чата — сделано.** `lib/data/chat_repository.dart`: `findUserByUsername` (`usernames/{username}` → `users/{uid}`), `openDm` (транзакция: `chats/{chatId}` = `{type: "dm", memberIds: [a, b], createdBy, createdAt, updatedAt}`, если чата ещё нет; `chatId = sorted(uids).join("-")` — `ChatRules.dmChatId`, тесты в `test/chat_rules_test.dart`), `watchChat`. Экраны: `/new-chat` («Новый чат»: поиск, «не найден», «это вы», карточка найденного + «Начать чат») и `/chat/:chatId` (пока заглушка с настоящим заголовком — имя и @username собеседника). На экране чатов — кнопка «Новый чат».
 3. **Список чатов:** запрос `chats where memberIds array-contains uid orderBy lastMessage.sentAt desc`, realtime-слушатель (`snapshots()`), имя/аватар/последнее сообщение, индикатор «есть новые».
 4. **Экран чата:** слушатель на последние 30 сообщений (`limitToLast(30)`), `ListView(reverse: true)`, отправка с optimistic UI, `FieldValue.serverTimestamp()`, подгрузка вверх по 30.
 5. **Статусы сообщения:** отправляется / отправлено / ошибка. Офлайн-персистентность Firestore включена по умолчанию — сообщения, написанные без сети, уходят после reconnect.

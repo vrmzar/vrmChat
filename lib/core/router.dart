@@ -10,7 +10,9 @@ import '../data/profile_repository.dart';
 import '../features/auth/create_key_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/welcome_screen.dart';
+import '../features/chat/chat_screen.dart';
 import '../features/chats/chats_screen.dart';
+import '../features/chats/new_chat_screen.dart';
 import '../features/profile/profile_setup_screen.dart';
 import '../features/splash/splash_screen.dart';
 
@@ -52,7 +54,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         case AppAuthStatus.needsProfile:
           return location == '/profile-setup' ? null : '/profile-setup';
         case AppAuthStatus.ready:
-          return location == '/chats' ? null : '/chats';
+          final allowed = location == '/chats' ||
+              location == '/new-chat' ||
+              location.startsWith('/chat/');
+          return allowed ? null : '/chats';
       }
     },
     routes: [
@@ -74,6 +79,15 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const ProfileSetupScreen(),
       ),
       GoRoute(path: '/chats', builder: (context, state) => const ChatsScreen()),
+      GoRoute(
+        path: '/new-chat',
+        builder: (context, state) => const NewChatScreen(),
+      ),
+      GoRoute(
+        path: '/chat/:chatId',
+        builder: (context, state) =>
+            ChatScreen(chatId: state.pathParameters['chatId']!),
+      ),
     ],
   );
 });

@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth_repository.dart';
 import '../../data/profile_repository.dart';
 
-/// Заглушка экрана чатов: показывается после входа, пока нет списка чатов.
+/// Экран чатов: пока заглушка со списком (список появится на следующем шаге),
+/// но уже с кнопкой «Новый чат».
 class ChatsScreen extends ConsumerWidget {
   const ChatsScreen({super.key});
 
@@ -55,7 +57,8 @@ class ChatsScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
               ],
               Text(
-                'Здесь появится список чатов — это следующий шаг.',
+                'Здесь появится список чатов — это следующий шаг.\n'
+                'А пока нажмите «Новый чат», чтобы найти собеседника по @username.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -64,6 +67,11 @@ class ChatsScreen extends ConsumerWidget {
             ],
           ),
         ),
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => context.push('/new-chat'),
+        icon: const Icon(Icons.add_comment_outlined),
+        label: const Text('Новый чат'),
       ),
     );
   }
