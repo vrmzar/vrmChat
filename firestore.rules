@@ -58,7 +58,8 @@ service cloud.firestore {
 
     // Чаты (в MVP только личные 1-на-1)
     match /chats/{chatId} {
-      allow read: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+      // resource == null — транзакция проверяет, существует ли ещё чат (данных нет, только «не существует»)
+      allow read: if isSignedIn() && (resource == null || request.auth.uid in resource.data.memberIds);
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(['type', 'memberIds', 'createdBy', 'createdAt', 'updatedAt', 'lastMessage'])
         && request.resource.data.type == 'dm'
