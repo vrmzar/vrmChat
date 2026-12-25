@@ -73,6 +73,7 @@ class AuthRepository {
       case 'email-already-in-use':
         return const PhraseAlreadyTakenException();
       case 'network-request-failed':
+      case 'network-error':
         return const AuthException(
           'Нет соединения с интернетом. Проверьте подключение и попробуйте ещё раз.',
         );
@@ -83,8 +84,9 @@ class AuthRepository {
           'Вход по фразе сейчас недоступен: в Firebase не включён провайдер Email/Password.',
         );
       default:
-        return const AuthException(
-          'Не удалось создать аккаунт. Попробуйте ещё раз.',
+        // Код ошибки показываем, чтобы можно было понять причину на чужом устройстве.
+        return AuthException(
+          'Не удалось создать аккаунт (код: ${e.code}). Попробуйте ещё раз.',
         );
     }
   }
@@ -97,13 +99,16 @@ class AuthRepository {
       case 'invalid-email':
         return const InvalidPhraseException();
       case 'network-request-failed':
+      case 'network-error':
         return const AuthException(
           'Нет соединения с интернетом. Проверьте подключение и попробуйте ещё раз.',
         );
       case 'too-many-requests':
         return const AuthException('Слишком много попыток. Попробуйте позже.');
       default:
-        return const AuthException('Не удалось войти. Попробуйте ещё раз.');
+        return AuthException(
+          'Не удалось войти (код: ${e.code}). Попробуйте ещё раз.',
+        );
     }
   }
 }
