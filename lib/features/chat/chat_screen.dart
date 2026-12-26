@@ -678,6 +678,10 @@ class _Composer extends StatelessWidget {
           IconButton.filled(
             onPressed: onSend,
             tooltip: 'Отправить',
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFFFF9F00),
+              foregroundColor: const Color(0xFF131B22),
+            ),
             icon: const Icon(Icons.send_rounded),
           ),
         ],
