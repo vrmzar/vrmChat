@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../chat/chat_background.dart';
+import 'wallpaper_screen.dart';
 
 /// Подменю «Оформление»: сюда будут складываться визуальные настройки —
 /// фон чата, тема и другие. Пока пункты-заглушки.
@@ -18,18 +19,21 @@ class AppearanceScreen extends StatelessWidget {
         ),
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: const [
+          children: [
             Card(
               child: ListTile(
-                enabled: false,
-                leading: Icon(Icons.wallpaper_outlined),
-                title: Text('Фон чата'),
-                subtitle: Text(
-                  'Оранжевый узор, другие паттерны и своё фото — скоро',
+                leading: const Icon(Icons.wallpaper_outlined),
+                title: const Text('Фон чата'),
+                subtitle: const Text('Узоры и своё фото из галереи'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const WallpaperScreen(),
+                  ),
                 ),
               ),
             ),
-            Card(
+            const Card(
               child: ListTile(
                 enabled: false,
                 leading: Icon(Icons.contrast_outlined),

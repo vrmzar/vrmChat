@@ -48,3 +48,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Нужен для темы Theme.AppCompat.Light.NoActionBar в UCropActivity (image_cropper).
+    implementation("androidx.appcompat:appcompat:1.7.0")
+}
