@@ -32,6 +32,7 @@ class AppShell extends StatelessWidget {
     };
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
       extendBody: true,
       body: body,
       bottomNavigationBar: GlassContainer(
