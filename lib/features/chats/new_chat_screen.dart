@@ -7,6 +7,7 @@ import '../../core/profile/profile_rules.dart';
 import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
 import '../../data/profile_repository.dart';
+import '../chat/chat_background.dart';
 
 /// Экран «Новый чат»: поиск пользователя по @username и создание личного чата.
 class NewChatScreen extends ConsumerStatefulWidget {
@@ -127,8 +128,10 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     final busy = _searching || _starting;
     final found = _found;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Контакты')),
+    return ChatBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Контакты')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -261,6 +264,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

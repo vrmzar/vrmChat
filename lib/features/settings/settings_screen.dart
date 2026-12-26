@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
+import '../chat/chat_background.dart';
 
 /// Вкладка «Настройки»: фон чата (скоро), счётчик чатов, о приложении, выход.
 class SettingsScreen extends ConsumerWidget {
@@ -15,7 +16,8 @@ class SettingsScreen extends ConsumerWidget {
     final chatsCount =
         uid == null ? 0 : (ref.watch(chatsProvider(uid)).value?.length ?? 0);
 
-    return Scaffold(
+    return ChatBackground(
+      child: Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('Настройки'),
@@ -51,6 +53,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

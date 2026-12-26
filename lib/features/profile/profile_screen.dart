@@ -5,6 +5,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/auth_repository.dart';
 import '../../data/profile_repository.dart';
+import '../chat/chat_background.dart';
 
 /// Вкладка «Профиль»: аватар-буква, имя, @username, редактирование и выход.
 class ProfileScreen extends ConsumerWidget {
@@ -22,7 +23,8 @@ class ProfileScreen extends ConsumerWidget {
         ? '?'
         : displayName.trim().characters.first.toUpperCase();
 
-    return Scaffold(
+    return ChatBackground(
+      child: Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         title: const Text('Профиль'),
@@ -82,6 +84,7 @@ class ProfileScreen extends ConsumerWidget {
             },
           ),
         ],
+      ),
       ),
     );
   }

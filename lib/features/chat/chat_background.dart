@@ -43,7 +43,7 @@ class _ChatBackgroundPainter extends CustomPainter {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: dark
-              ? const [Color(0xFF141B24), Color(0xFF0C1015)]
+              ? const [Color(0xFF1A2430), Color(0xFF0D1218)]
               : const [Color(0xFFFFF9F1), Color(0xFFF6E9DA)],
         ).createShader(rect),
     );
@@ -56,7 +56,7 @@ class _ChatBackgroundPainter extends CustomPainter {
           center: const Alignment(0.75, -0.85),
           radius: 1.0,
           colors: [
-            orange.withValues(alpha: dark ? 0.16 : 0.20),
+            orange.withValues(alpha: dark ? 0.28 : 0.24),
             orange.withValues(alpha: 0.0),
           ],
         ).createShader(rect),
@@ -68,8 +68,8 @@ class _ChatBackgroundPainter extends CustomPainter {
       ..strokeWidth = 2.0
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round
-      ..color = orange.withValues(alpha: dark ? 0.10 : 0.17);
-    final dot = Paint()..color = orange.withValues(alpha: dark ? 0.14 : 0.22);
+      ..color = orange.withValues(alpha: dark ? 0.24 : 0.22);
+    final dot = Paint()..color = orange.withValues(alpha: dark ? 0.30 : 0.28);
 
     const cell = 150.0;
     final cols = (size.width / cell).ceil() + 2;

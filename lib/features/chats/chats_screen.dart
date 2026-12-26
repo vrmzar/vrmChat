@@ -7,6 +7,7 @@ import '../../core/chat/chat_time.dart';
 import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
 import '../../data/profile_repository.dart';
+import '../chat/chat_background.dart';
 
 /// Экран чатов: realtime-список личных чатов пользователя.
 class ChatsScreen extends ConsumerWidget {
@@ -25,8 +26,11 @@ class ChatsScreen extends ConsumerWidget {
     final chatsAsync = ref.watch(chatsProvider(uid));
     final profile = ref.watch(profileProvider(uid)).value;
 
-    return Scaffold(
+    return ChatBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         title: InkWell(
           borderRadius: BorderRadius.circular(8),
           onTap: () => context.push('/profile-edit'),
@@ -117,6 +121,7 @@ class ChatsScreen extends ConsumerWidget {
                 _ChatTile(chat: chats[index], myUid: uid),
           );
         },
+      ),
       ),
     );
   }
