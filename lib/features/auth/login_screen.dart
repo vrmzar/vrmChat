@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/phrase/phrase.dart';
+import '../../core/widgets/animated_dots_text.dart';
 import '../../data/auth_repository.dart';
 
 /// Экран «Войти по ключу» — вход в существующий аккаунт по трём словам.
@@ -145,11 +146,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                 ),
                 child: _busy
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
+                    ? const AnimatedDotsText('Генерируем секретный секрет')
                     : const Text('Войти'),
               ),
               const SizedBox(height: 8),
