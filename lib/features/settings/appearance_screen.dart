@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../chat/chat_background.dart';
+import 'theme_screen.dart';
 import 'wallpaper_screen.dart';
 
 /// Подменю «Оформление»: сюда будут складываться визуальные настройки —
@@ -33,12 +34,17 @@ class AppearanceScreen extends StatelessWidget {
                 ),
               ),
             ),
-            const Card(
+            Card(
               child: ListTile(
-                enabled: false,
-                leading: Icon(Icons.contrast_outlined),
-                title: Text('Тема'),
-                subtitle: Text('Системная (светлая/тёмная); выбор темы — скоро'),
+                leading: const Icon(Icons.contrast_outlined),
+                title: const Text('Тема'),
+                subtitle: const Text('Системная, светлая или тёмная'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const ThemeScreen(),
+                  ),
+                ),
               ),
             ),
           ],

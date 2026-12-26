@@ -11,17 +11,8 @@ Future<void> main() async {
 
   // Края экрана навылет: фон и стекло уходят под системные панели, а кнопки
   // навигации полупрозрачны (поверх контента), как в Telegram.
+  // Стиль иконок панелей (светлые/тёмные) выбирается в app.dart под тему.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-      systemNavigationBarColor: Colors.transparent,
-      systemNavigationBarDividerColor: Colors.transparent,
-      systemNavigationBarContrastEnforced: false,
-      systemNavigationBarIconBrightness: Brightness.light,
-    ),
-  );
 
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
