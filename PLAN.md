@@ -247,3 +247,8 @@ users/{uid}/tokens/{token}:           fcmToken, updatedAt   — этап 4 (ес
 4. ~~Устройства, ПК, Play Console~~ → 2 Android-телефона; i9-9900 / 16 ГБ / Win 10 22H2; Flutter и Android SDK готовы. Play Console не используем — APK (GitHub Releases → IzzyOnDroid/F-Droid).
 5. ~~Стек: Flutter или Kotlin + Compose?~~ → Flutter (Dart); Android Studio — для ручной работы.
 6. ~~Бэкенд: Firebase или Supabase?~~ → Firebase, тариф **Spark** (без карты). Blaze/Cloud Functions недоступны с российскими картами → вход через синтетический Email/Password на устройстве, без серверного лимитера; push — после MVP через внешний бесплатный воркер или ntfy.
+
+## Бэклог идей (на будущее)
+
+- [ ] **Экран профиля: фраза-статус** («О себе», короткий текст под именем/@username, как статус в Telegram). Позже на экран профиля добавить и другой функционал (аватар, дополнительная информация и т.п.).
+
