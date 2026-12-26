@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/chat/chat_rules.dart';
 import '../../core/chat/chat_time.dart';
+import '../../core/widgets/glass.dart';
 import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
 import '../../data/profile_repository.dart';
@@ -473,12 +474,12 @@ class _DateSeparator extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Center(
-        child: Container(
+        child: GlassContainer(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          decoration: BoxDecoration(
-            color: colors.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(12),
-          ),
+          borderRadius: 12,
+          blur: 16,
+          shadow: false,
+          opacity: Theme.of(context).brightness == Brightness.dark ? 0.45 : 0.65,
           child: Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
@@ -630,13 +631,20 @@ class _Composer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    // Кнопка отправки — того же цвета, что и «свои» пузыри сообщений.
+    final ownBg = dark ? const Color(0xFF5A3410) : const Color(0xFFFFD79C);
+    final ownFg = dark ? const Color(0xFFFFEBD2) : const Color(0xFF3A2400);
 
-    return Container(
+    return GlassContainer(
+      radius: BorderRadius.zero,
+      blur: 28,
+      shadow: false,
       padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
+      border: Border(
+        top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5)),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -662,7 +670,7 @@ class _Composer extends StatelessWidget {
                 hintText: 'Сообщение…',
                 counterText: '',
                 filled: true,
-                fillColor: colors.surfaceContainerHighest,
+                fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.55),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 10,
@@ -679,8 +687,8 @@ class _Composer extends StatelessWidget {
             onPressed: onSend,
             tooltip: 'Отправить',
             style: IconButton.styleFrom(
-              backgroundColor: const Color(0xFFFF9F00),
-              foregroundColor: const Color(0xFF131B22),
+              backgroundColor: ownBg,
+              foregroundColor: ownFg,
             ),
             icon: const Icon(Icons.send_rounded),
           ),
