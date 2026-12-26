@@ -8,6 +8,7 @@ import '../../core/chat/chat_time.dart';
 import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
 import '../../data/profile_repository.dart';
+import 'chat_background.dart';
 
 /// Экран чата: сообщения в реальном времени, подгрузка старых при прокрутке
 /// вверх, разделители дат и поле ввода.
@@ -272,8 +273,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       },
     );
 
-    return Scaffold(
+    return ChatBackground(
+      child: Scaffold(
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         title: other == null
             ? const Text('Чат')
             : Column(
@@ -411,6 +415,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }
