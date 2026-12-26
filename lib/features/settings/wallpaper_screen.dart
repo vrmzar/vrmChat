@@ -81,7 +81,13 @@ class WallpaperScreen extends ConsumerWidget {
         compressQuality: 90,
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'Фон чата',
+            toolbarTitle: 'Обрезка фона',
+            toolbarColor: const Color(0xFF131B22),
+            toolbarWidgetColor: Colors.white,
+            statusBarColor: const Color(0xFF131B22),
+            activeControlsWidgetColor: const Color(0xFFFF9F00),
+            cropFrameColor: const Color(0xFFFF9F00),
+            cropGridColor: Colors.white24,
             lockAspectRatio: true,
             hideBottomControls: false,
             initAspectRatio: CropAspectRatioPreset.ratio16x9,
@@ -92,11 +98,54 @@ class WallpaperScreen extends ConsumerWidget {
       if (cropped == null) return;
 
       final dir = await getApplicationDocumentsDirectory();
-      final target = File('${dir.path}/chat_wallpaper.jpg');
-      await File(cropped.path).copy(target.path);
+      final temp = File('${dir.path}/chat_wallpaper_new.jpg');
+      await File(cropped.path).copy(temp.path);
+      if (!context.mounted) return;
+
+      // Явное подтверждение: превью и кнопки «Отмена» / «ОК».
+      final apply = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Применить фон?'),
+          content: SizedBox(
+            width: 220,
+            child: AspectRatio(
+              aspectRatio: 9 / 16,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.file(temp, fit: BoxFit.cover),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Отмена'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('ОК'),
+            ),
+          ],
+        ),
+      );
+
+      if (apply != true) {
+        if (temp.existsSync()) await temp.delete();
+        return;
+      }
+
+      final stamp = DateTime.now().millisecondsSinceEpoch;
+      final target = File('${dir.path}/chat_wallpaper_$stamp.jpg');
+      await temp.rename(target.path);
+      final oldPath = ref.read(wallpaperProvider).value?.customPath;
       await ref.read(wallpaperProvider.notifier).setCustom(target.path);
+      if (oldPath != null && oldPath != target.path) {
+        final old = File(oldPath);
+        if (old.existsSync()) await old.delete();
+      }
       messenger.showSnackBar(
-        const SnackBar(content: Text('Фон чата обновлён')),
+        const SnackBar(content: Text('Фон чата применён')),
       );
     } catch (_) {
       messenger.showSnackBar(
