@@ -11,8 +11,8 @@ import '../features/auth/create_key_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/chat/chat_screen.dart';
-import '../features/chats/chats_screen.dart';
 import '../features/chats/new_chat_screen.dart';
+import '../features/shell/app_shell.dart';
 import '../features/profile/profile_edit_screen.dart';
 import '../features/profile/profile_setup_screen.dart';
 import '../features/splash/splash_screen.dart';
@@ -56,6 +56,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           return location == '/profile-setup' ? null : '/profile-setup';
         case AppAuthStatus.ready:
           final allowed = location == '/chats' ||
+              location == '/contacts' ||
+              location == '/settings' ||
+              location == '/profile' ||
               location == '/new-chat' ||
               location == '/profile-edit' ||
               location.startsWith('/chat/');
@@ -80,7 +83,22 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/profile-setup',
         builder: (context, state) => const ProfileSetupScreen(),
       ),
-      GoRoute(path: '/chats', builder: (context, state) => const ChatsScreen()),
+      GoRoute(
+        path: '/chats',
+        builder: (context, state) => const AppShell(tabIndex: 0),
+      ),
+      GoRoute(
+        path: '/contacts',
+        builder: (context, state) => const AppShell(tabIndex: 1),
+      ),
+      GoRoute(
+        path: '/settings',
+        builder: (context, state) => const AppShell(tabIndex: 2),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const AppShell(tabIndex: 3),
+      ),
       GoRoute(
         path: '/new-chat',
         builder: (context, state) => const NewChatScreen(),

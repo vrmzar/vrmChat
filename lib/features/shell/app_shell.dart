@@ -1,0 +1,113 @@
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/widgets/glass.dart';
+import '../chats/chats_screen.dart';
+import '../chats/new_chat_screen.dart';
+import '../profile/profile_screen.dart';
+import '../settings/settings_screen.dart';
+
+/// Оболочка приложения: контент выбранной вкладки + парящая стеклянная
+/// нижняя навигация (Чаты / Контакты / Настройки / Профиль).
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.tabIndex});
+
+  final int tabIndex;
+
+  static const List<({String path, IconData icon, IconData activeIcon, String label})> tabs = [
+    (path: '/chats', icon: Icons.chat_bubble_outline, activeIcon: Icons.chat_bubble, label: 'Чаты'),
+    (path: '/contacts', icon: Icons.person_outline, activeIcon: Icons.person, label: 'Контакты'),
+    (path: '/settings', icon: Icons.settings_outlined, activeIcon: Icons.settings, label: 'Настройки'),
+    (path: '/profile', icon: Icons.account_circle_outlined, activeIcon: Icons.account_circle, label: 'Профиль'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final body = switch (tabIndex) {
+      0 => const ChatsScreen(),
+      1 => const NewChatScreen(),
+      2 => const SettingsScreen(),
+      _ => const ProfileScreen(),
+    };
+
+    return Scaffold(
+      extendBody: true,
+      body: body,
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: GlassContainer(
+          padding: const EdgeInsets.all(6),
+          borderRadius: 36,
+          opacity: 0.86,
+          child: Row(
+            children: [
+              for (var i = 0; i < tabs.length; i++)
+                Expanded(
+                  child: _NavItem(
+                    icon: i == tabIndex ? tabs[i].activeIcon : tabs[i].icon,
+                    label: tabs[i].label,
+                    selected: i == tabIndex,
+                    accent: colors.primary,
+                    onTap: () => context.go(tabs[i].path),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.accent,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final Color accent;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final color = selected ? accent : theme.colorScheme.onSurface;
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(30),
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        decoration: BoxDecoration(
+          color: selected ? accent.withValues(alpha: 0.14) : Colors.transparent,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 24, color: color),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.fade,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: color,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -128,7 +128,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     final found = _found;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Новый чат')),
+      appBar: AppBar(title: const Text('Контакты')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),

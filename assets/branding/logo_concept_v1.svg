@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <!-- вертикальный градиент фона -->
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2E3342"/>
+      <stop offset="0.55" stop-color="#1C1F29"/>
+      <stop offset="1" stop-color="#0E1015"/>
+    </linearGradient>
+
+    <!-- оранжевые градиенты в координатах холста: тело пузыря и хвостик красятся одинаково -->
+    <linearGradient id="orangeTop" gradientUnits="userSpaceOnUse" x1="140" y1="150" x2="590" y2="520">
+      <stop offset="0" stop-color="#FFC078"/>
+      <stop offset="0.55" stop-color="#FF8A3D"/>
+      <stop offset="1" stop-color="#FF6A2E"/>
+    </linearGradient>
+    <linearGradient id="orangeBottom" gradientUnits="userSpaceOnUse" x1="440" y1="440" x2="860" y2="800">
+      <stop offset="0" stop-color="#FFB05C"/>
+      <stop offset="0.55" stop-color="#FF7A33"/>
+      <stop offset="1" stop-color="#F24E1E"/>
+    </linearGradient>
+
+    <filter id="soft" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="16" stdDeviation="20" flood-color="#000000" flood-opacity="0.42"/>
+    </filter>
+
+    <!-- маска: вырезает аккуратную V по центру нижнего пузыря (центр x = 650) -->
+    <mask id="vCut">
+      <rect x="0" y="0" width="1024" height="1024" fill="white"/>
+      <path d="M 586 506 L 618 506 L 650 610 L 682 506 L 714 506 L 664 678 L 636 678 Z" fill="black"/>
+    </mask>
+  </defs>
+
+  <!-- фон иконки: вертикальный градиент -->
+  <rect x="0" y="0" width="1024" height="1024" rx="230" fill="url(#bg)"/>
+
+  <!-- верхний-левый пузырь: тело + плавный хвостик + смайл ":)" повёрнутый на бок -->
+  <g filter="url(#soft)">
+    <rect x="140" y="150" width="450" height="320" rx="110" fill="url(#orangeTop)"/>
+    <path fill="url(#orangeTop)" d="M 210 458 l 0 62 q 0 16 13 6 l 62 -58 z"/>
+    <!-- ":)" повёрнутый на бок: две точки-глаза и дуга-улыбка -->
+    <rect x="318" y="262" width="22" height="22" fill="#1C1F29"/>
+    <rect x="392" y="262" width="22" height="22" fill="#1C1F29"/>
+    <path d="M 312 314 A 54 54 0 0 0 418 314" fill="none" stroke="#1C1F29" stroke-width="18" stroke-linecap="butt"/>
+  </g>
+
+  <!-- нижний-правый пузырь: тело + плавный хвостик, V по центру -->
+  <g filter="url(#soft)" mask="url(#vCut)">
+    <rect x="440" y="440" width="420" height="330" rx="110" fill="url(#orangeBottom)"/>
+    <path fill="url(#orangeBottom)" d="M 760 748 l 0 74 q 0 16 13 6 l 64 -58 z"/>
+  </g>
+</svg>
