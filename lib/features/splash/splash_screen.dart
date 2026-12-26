@@ -41,7 +41,7 @@ class SplashScreen extends StatelessWidget {
                   child: Text(
                     info == null
                         ? ''
-                        : 'vrmChat ${info.version} (${info.buildNumber})',
+                        : 'vrmChat ${info.version} (build ${info.buildNumber.padLeft(4, '0')})',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

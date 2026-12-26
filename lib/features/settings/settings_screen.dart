@@ -51,7 +51,7 @@ class SettingsScreen extends ConsumerWidget {
                   subtitle: Text(
                     info == null
                         ? 'vrmChat'
-                        : 'vrmChat ${info.version} (${info.buildNumber})',
+                        : 'vrmChat ${info.version} (build ${info.buildNumber.padLeft(4, '0')})',
                   ),
                 ),
               );
