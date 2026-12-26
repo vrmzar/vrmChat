@@ -512,10 +512,15 @@ class _MessageBubble extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
-    final background =
-        isMine ? colors.primaryContainer : colors.surfaceContainerHighest;
-    final foreground =
-        isMine ? colors.onPrimaryContainer : colors.onSurface;
+    final dark = theme.brightness == Brightness.dark;
+    // «Свои» сообщения — в тёплой янтарной гамме под оранжевый фон,
+    // «чужие» — нейтрально-серые.
+    final background = isMine
+        ? (dark ? const Color(0xFF3C2A15) : const Color(0xFFFFE2B8))
+        : colors.surfaceContainerHighest;
+    final foreground = isMine
+        ? (dark ? const Color(0xFFFFE9CC) : const Color(0xFF3A2400))
+        : colors.onSurface;
     final pending = message.isPending || message.sentAt == null;
     final metaText =
         pending ? 'отправляется…' : formatChatTime(message.sentAt);
