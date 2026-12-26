@@ -27,7 +27,8 @@ class GlassContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final dark = Theme.of(context).brightness == Brightness.dark;
-    final fill = opacity ?? (dark ? 0.10 : 0.78);
+    final fill = opacity ?? (dark ? 0.78 : 0.80);
+    final base = dark ? const Color(0xFF1C2129) : Colors.white;
     final shape = BorderRadius.circular(borderRadius);
 
     return ClipRRect(
@@ -49,8 +50,8 @@ class GlassContainer extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: [
-                Colors.white.withValues(alpha: (fill + 0.10).clamp(0.0, 1.0)),
-                Colors.white.withValues(alpha: fill),
+                base.withValues(alpha: (fill + 0.08).clamp(0.0, 1.0)),
+                base.withValues(alpha: fill),
               ],
             ),
             boxShadow: shadow

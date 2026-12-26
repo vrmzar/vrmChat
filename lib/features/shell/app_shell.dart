@@ -39,7 +39,6 @@ class AppShell extends StatelessWidget {
         child: GlassContainer(
           padding: const EdgeInsets.all(6),
           borderRadius: 36,
-          opacity: 0.86,
           child: Row(
             children: [
               for (var i = 0; i < tabs.length; i++)
