@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/auth_repository.dart';
 import '../../data/profile_repository.dart';
@@ -62,6 +63,23 @@ class ProfileScreen extends ConsumerWidget {
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
             icon: const Icon(Icons.logout),
             label: const Text('Выйти'),
+          ),
+          const SizedBox(height: 28),
+          FutureBuilder<PackageInfo>(
+            future: PackageInfo.fromPlatform(),
+            builder: (context, snapshot) {
+              final info = snapshot.data;
+              return Center(
+                child: Text(
+                  info == null
+                      ? ''
+                      : 'vrmChat ${info.version} (build ${info.buildNumber.padLeft(4, '0')})',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              );
+            },
           ),
         ],
       ),

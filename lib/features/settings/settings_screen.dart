@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
@@ -39,23 +38,6 @@ class SettingsScreen extends ConsumerWidget {
               title: const Text('Диалогов'),
               trailing: Text('$chatsCount'),
             ),
-          ),
-          FutureBuilder<PackageInfo>(
-            future: PackageInfo.fromPlatform(),
-            builder: (context, snapshot) {
-              final info = snapshot.data;
-              return Card(
-                child: ListTile(
-                  leading: const Icon(Icons.info_outline),
-                  title: const Text('О приложении'),
-                  subtitle: Text(
-                    info == null
-                        ? 'vrmChat'
-                        : 'vrmChat ${info.version} (build ${info.buildNumber.padLeft(4, '0')})',
-                  ),
-                ),
-              );
-            },
           ),
           const SizedBox(height: 8),
           Card(
