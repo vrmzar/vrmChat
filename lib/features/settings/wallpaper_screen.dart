@@ -84,7 +84,7 @@ class WallpaperScreen extends ConsumerWidget {
             toolbarTitle: 'Обрезка фона',
             toolbarColor: const Color(0xFF131B22),
             toolbarWidgetColor: Colors.white,
-            statusBarColor: const Color(0xFF131B22),
+            statusBarLight: false,
             activeControlsWidgetColor: const Color(0xFFFF9F00),
             cropFrameColor: const Color(0xFFFF9F00),
             cropGridColor: Colors.white24,
