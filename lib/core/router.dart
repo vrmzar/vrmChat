@@ -12,6 +12,7 @@ import '../features/auth/login_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/chats/new_chat_screen.dart';
+import '../features/settings/appearance_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/profile/profile_edit_screen.dart';
 import '../features/profile/profile_setup_screen.dart';
@@ -58,6 +59,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           final allowed = location == '/chats' ||
               location == '/contacts' ||
               location == '/settings' ||
+              location == '/settings/appearance' ||
               location == '/profile' ||
               location == '/new-chat' ||
               location == '/profile-edit' ||
@@ -106,6 +108,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/profile-edit',
         builder: (context, state) => const ProfileEditScreen(),
+      ),
+      GoRoute(
+        path: '/settings/appearance',
+        builder: (context, state) => const AppearanceScreen(),
       ),
       GoRoute(
         path: '/chat/:chatId',
