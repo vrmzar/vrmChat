@@ -29,6 +29,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   /// когда окно последних 30 сдвигается от новых сообщений.
   final LinkedHashMap<String, Message> _known = LinkedHashMap();
 
+  /// Id сообщений, которые сейчас приходят из «живого» окна последних 30.
+  final Set<String> _liveIds = {};
+
   bool _loadingOlder = false;
   bool _hasMoreOlder = true;
   Message? _replyTo;
@@ -166,9 +169,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (!mounted) return;
     if (error != null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error)));
-    } else if (_replyTo?.id == message.id) {
-      setState(() => _replyTo = null);
+    } else {
+      // Убираем из локального списка сразу, не дожидаясь перезахода в чат.
+      setState(() {
+        _known.remove(message.id);
+        _liveIds.remove(message.id);
+        if (_replyTo?.id == message.id) _replyTo = null;
+      });
     }
+  }
+
+  /// Сообщение выпало из живого окна: если оно удалено (его нет в базе) —
+  /// убираем из списка; если просто сдвинулось от новых — оставляем.
+  Future<void> _verifyDropped(String messageId) async {
+    final exists = await ref
+        .read(chatRepositoryProvider)
+        .messageExists(widget.chatId, messageId);
+    if (!mounted || exists) return;
+    setState(() {
+      _known.remove(messageId);
+      if (_replyTo?.id == messageId) _replyTo = null;
+    });
   }
 
   Future<void> _send() async {
@@ -226,8 +247,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final messagesAsync = ref.watch(messagesProvider(widget.chatId));
 
     final live = messagesAsync.value ?? const <Message>[];
+    final liveIds = <String>{};
     for (final message in live) {
       _known[message.id] = message;
+      liveIds.add(message.id);
+    }
+    final dropped = _liveIds.difference(liveIds);
+    _liveIds
+      ..clear()
+      ..addAll(liveIds);
+    if (dropped.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final id in dropped) {
+          _verifyDropped(id);
+        }
+      });
     }
 
     // Пока экран открыт, каждое обновление списка сообщений отмечает чат прочитанным.

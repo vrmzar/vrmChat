@@ -375,6 +375,21 @@ class ChatRepository {
     }
   }
 
+  /// Существует ли ещё сообщение (после удаления оно пропадает из потока).
+  Future<bool> messageExists(String chatId, String messageId) async {
+    try {
+      final snap = await _firestore
+          .collection('chats')
+          .doc(chatId)
+          .collection('messages')
+          .doc(messageId)
+          .get();
+      return snap.exists;
+    } on FirebaseException {
+      return true;
+    }
+  }
+
   /// Поток личных метаданных чата (когда я последний раз его открывал).
   Stream<ChatMeta?> watchChatMeta({
     required String uid,
