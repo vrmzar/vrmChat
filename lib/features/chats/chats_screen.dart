@@ -95,8 +95,8 @@ class ChatsScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Нажмите «Новый чат», чтобы найти собеседника по @username '
-                      'и начать переписку.',
+                      'Откройте вкладку «Контакты», чтобы найти собеседника '
+                      'по @username и начать переписку.',
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -117,11 +117,6 @@ class ChatsScreen extends ConsumerWidget {
                 _ChatTile(chat: chats[index], myUid: uid),
           );
         },
-      ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/new-chat'),
-        icon: const Icon(Icons.add_comment_outlined),
-        label: const Text('Новый чат'),
       ),
     );
   }
