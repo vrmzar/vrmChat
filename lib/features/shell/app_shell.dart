@@ -34,24 +34,36 @@ class AppShell extends StatelessWidget {
     return Scaffold(
       extendBody: true,
       body: body,
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(16, 0, 16, 26),
-        child: GlassContainer(
-          padding: const EdgeInsets.all(6),
-          borderRadius: 36,
-          child: Row(
-            children: [
-              for (var i = 0; i < tabs.length; i++)
-                Expanded(
-                  child: _NavItem(
-                    icon: i == tabIndex ? tabs[i].activeIcon : tabs[i].icon,
-                    label: tabs[i].label,
-                    selected: i == tabIndex,
-                    accent: colors.primary,
-                    onTap: () => context.go(tabs[i].path),
+      bottomNavigationBar: GlassContainer(
+        radius: const BorderRadius.vertical(top: Radius.circular(22)),
+        padding: EdgeInsets.zero,
+        border: Border(
+          top: BorderSide(
+            color: Colors.white.withValues(
+              alpha: Theme.of(context).brightness == Brightness.dark
+                  ? 0.12
+                  : 0.7,
+            ),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+            child: Row(
+              children: [
+                for (var i = 0; i < tabs.length; i++)
+                  Expanded(
+                    child: _NavItem(
+                      icon: i == tabIndex ? tabs[i].activeIcon : tabs[i].icon,
+                      label: tabs[i].label,
+                      selected: i == tabIndex,
+                      accent: colors.primary,
+                      onTap: () => context.go(tabs[i].path),
+                    ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

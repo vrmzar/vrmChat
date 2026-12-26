@@ -10,6 +10,7 @@ class GlassContainer extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(12),
     this.borderRadius = 24,
+    this.radius,
     this.opacity,
     this.blur = 24,
     this.border,
@@ -19,6 +20,7 @@ class GlassContainer extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double borderRadius;
+  final BorderRadius? radius;
   final double? opacity;
   final double blur;
   final BoxBorder? border;
@@ -29,7 +31,7 @@ class GlassContainer extends StatelessWidget {
     final dark = Theme.of(context).brightness == Brightness.dark;
     final fill = opacity ?? (dark ? 0.78 : 0.80);
     final base = dark ? const Color(0xFF1C2129) : Colors.white;
-    final shape = BorderRadius.circular(borderRadius);
+    final shape = radius ?? BorderRadius.circular(borderRadius);
 
     return ClipRRect(
       borderRadius: shape,
