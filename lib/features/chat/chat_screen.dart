@@ -520,7 +520,8 @@ class _MessageBubble extends StatelessWidget {
         ? (dark
             ? const Color(0xFF5A3410).withValues(alpha: 0.82)
             : const Color(0xFFFFD79C).withValues(alpha: 0.88))
-        : colors.surfaceContainerHighest;
+        : colors.surfaceContainerHighest
+            .withValues(alpha: dark ? 0.80 : 0.86);
     final foreground = isMine
         ? (dark ? const Color(0xFFFFEBD2) : const Color(0xFF3A2400))
         : colors.onSurface;
