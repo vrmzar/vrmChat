@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>vrmChat — скачать</title>
+  <meta name="description" content="vrmChat — личный мессенджер на Android. Скачать APK.">
+  <style>
+    :root {
+      --amber: #FF9F00;
+      --amber-soft: #FFC266;
+      --dark: #131B22;
+      --panel: rgba(255, 255, 255, 0.06);
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; min-height: 100%; }
+    body {
+      font-family: "Segoe UI", Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: #F2F5F8;
+      background-color: var(--dark);
+      background-image:
+        radial-gradient(900px 700px at 80% -10%, rgba(255, 159, 0, 0.28), transparent 60%),
+        radial-gradient(700px 500px at 0% 100%, rgba(255, 159, 0, 0.10), transparent 60%),
+        radial-gradient(rgba(255, 159, 0, 0.16) 1.4px, transparent 1.6px);
+      background-size: auto, auto, 46px 46px;
+      display: flex;
+      justify-content: center;
+      padding: 28px 16px 40px;
+    }
+    main {
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .logo {
+      width: 190px;
+      height: 190px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 28px rgba(255, 159, 0, 0.35));
+      margin-bottom: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+    .tagline {
+      margin: 6px 0 0;
+      font-size: 13px;
+      letter-spacing: 2.4px;
+      text-transform: uppercase;
+      color: rgba(255, 159, 0, 0.9);
+      font-weight: 600;
+    }
+    .card {
+      width: 100%;
+      margin-top: 26px;
+      padding: 22px 20px 20px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .version {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255, 159, 0, 0.14);
+      border: 1px solid rgba(255, 159, 0, 0.35);
+      color: var(--amber-soft);
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .download {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 100%;
+      padding: 18px 20px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #FFB033 0%, var(--amber) 100%);
+      color: #2A1600;
+      font-size: 20px;
+      font-weight: 800;
+      text-decoration: none;
+      box-shadow: 0 12px 30px rgba(255, 159, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+    .download:active { transform: translateY(1px) scale(0.995); }
+    .download:hover { box-shadow: 0 14px 34px rgba(255, 159, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.5); }
+    .download svg { flex: 0 0 auto; }
+    .file {
+      margin-top: 12px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.55);
+      word-break: break-all;
+    }
+    .facts {
+      width: 100%;
+      margin: 18px 0 0;
+      padding: 0;
+      list-style: none;
+      text-align: left;
+      font-size: 14px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.78);
+    }
+    .facts li {
+      position: relative;
+      padding-left: 22px;
+      margin-top: 8px;
+    }
+    .facts li::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 7px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--amber);
+      box-shadow: 0 0 10px rgba(255, 159, 0, 0.7);
+    }
+    .steps {
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px 16px;
+      border-radius: 16px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.55;
+      color: rgba(255, 255, 255, 0.7);
+    }
+    .steps b { color: #fff; }
+    .warn {
+      margin-top: 16px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.55);
+      text-align: left;
+    }
+    .warn b { color: var(--amber-soft); font-weight: 600; }
+    .links {
+      margin-top: 20px;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .links a {
+      color: rgba(255, 255, 255, 0.65);
+      text-decoration: none;
+      border-bottom: 1px dotted rgba(255, 255, 255, 0.25);
+    }
+    .links a:hover { color: var(--amber-soft); }
+    footer {
+      margin-top: 22px;
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.35);
+      text-align: center;
+      line-height: 1.6;
+    }
+    footer a { color: rgba(255, 255, 255, 0.45); text-decoration: none; }
+  </style>
+</head>
+<body>
+<main>
+  <img class="logo" src="logo_glyph.png" alt="vrmChat">
+  <h1>vrmChat</h1>
+  <p class="tagline">My cute chat</p>
+
+  <div class="card">
+    <div class="version" id="version">vrmChat 0.1.0 (build 0039)</div>
+
+    <a class="download" id="download"
+       href="https://github.com/vrmzar/vrmChat/releases/download/v0.1.0/vrmChat-0.1.0-build0039.apk">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M4 19h16" stroke="#2A1600" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Скачать APK
+    </a>
+    <div class="file" id="file">vrmChat-0.1.0-build0039.apk · 53.2 МБ</div>
+
+    <ul class="facts">
+      <li>Android 7.0 и новее, без Google Play</li>
+      <li>Личные чаты 1-на-1, только текст</li>
+      <li>Вход по трём словам — без почты и телефона</li>
+      <li>Темы, фоны и liquid-glass интерфейс</li>
+    </ul>
+
+    <div class="steps">
+      <b>Как установить:</b> скачай файл → открой его из «Загрузок» → разреши
+      установку из этого источника → «Установить».
+    </div>
+
+    <div class="warn">
+      <b>Важно:</b> три слова — единственный ключ к аккаунту, восстановления нет.
+      Сохрани фразу! В некоторых сетях нужен Wi‑Fi или VPN, чтобы достучаться до
+      серверов Google/Firebase.
+    </div>
+  </div>
+
+  <div class="links">
+    <a href="https://github.com/vrmzar/vrmChat">GitHub</a>
+    <a href="https://github.com/vrmzar/vrmChat/releases">Все релизы</a>
+    <a href="https://github.com/vrmzar/vrmChat/issues">Сообщить о баге</a>
+  </div>
+
+  <footer>
+    vrmChat — техническое название. © 2026 vrmzar.<br>
+    Сделано на Flutter + Firebase.
+  </footer>
+</main>
+
+<script>
+  // Подтягиваем актуальный APK из последнего релиза на GitHub.
+  // Если API недоступен (лимит/сеть) — остаётся запасная ссылка из разметки.
+  (function () {
+    var api = 'https://api.github.com/repos/vrmzar/vrmChat/releases/latest';
+    fetch(api, { headers: { 'Accept': 'application/vnd.github+json' } })
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('api')); })
+      .then(function (rel) {
+        var assets = rel.assets || [];
+        var apk = assets.find(function (a) { return /\.apk$/i.test(a.name); });
+        if (!apk) return;
+        var dl = document.getElementById('download');
+        dl.href = apk.browser_download_url;
+        var ver = document.getElementById('version');
+        var tag = (rel.tag_name || rel.name || '').replace(/^v/, '');
+        if (tag) ver.textContent = 'vrmChat ' + tag;
+        var mb = (apk.size / (1024 * 1024)).toFixed(1).replace('.', ',');
+        document.getElementById('file').textContent = apk.name + ' · ' + mb + ' МБ';
+      })
+      .catch(function () { /* fallback уже в HTML */ });
+  })();
+</script>
+</body>
+</html>

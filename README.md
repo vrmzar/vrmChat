@@ -3,6 +3,10 @@
 > **My cute chat.** Лучший на свете мессенджер.
 > Дуров идёт в жопу, а Цукерберг вообще лалка. 🙂
 
+### ⬇ [Скачать последний APK](https://github.com/vrmzar/vrmChat/releases/latest)
+
+Прямая ссылка: [vrmChat-0.1.0-build0039.apk](https://github.com/vrmzar/vrmChat/releases/download/v0.1.0/vrmChat-0.1.0-build0039.apk) · Страница скачивания с большой кнопкой: **https://vrmzar.github.io/vrmChat/**
+
 Серьёзно: это личный мессенджер, который мы делаем сами — для себя, друзей и всех, кому надоели
 чужие правила, жирные клиенты и очереди на модерацию. Android, Flutter, Firebase Spark,
 без Google Play, без рекламы, без телеметрии и без «мы обновим соглашение, просто нажмите ОК».
