@@ -89,6 +89,7 @@ class Message {
     this.sentAt,
     this.replyToId,
     this.isPending = false,
+    this.isFailed = false,
   });
 
   final String id;
@@ -103,6 +104,9 @@ class Message {
 
   /// Локальное сообщение, которое сервер ещё не подтвердил.
   final bool isPending;
+
+  /// Локальное сообщение, отправка которого не удалась (можно повторить).
+  final bool isFailed;
 
   factory Message.fromDocument(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};

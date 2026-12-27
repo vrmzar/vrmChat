@@ -126,6 +126,30 @@ class ChatsScreen extends ConsumerWidget {
   }
 }
 
+/// Детерминированный цвет аватара по uid/chatId: 6 приглушённых оттенков,
+/// не ярче янтарного акцента.
+Color _avatarColor(String seed, bool dark) {
+  const light = <Color>[
+    Color(0xFFB26A00),
+    Color(0xFF00796B),
+    Color(0xFF1565C0),
+    Color(0xFFAD1457),
+    Color(0xFF6A1B9A),
+    Color(0xFF2E7D32),
+  ];
+  const darkPalette = <Color>[
+    Color(0xFFC77C1A),
+    Color(0xFF1F8A7E),
+    Color(0xFF3B7DD8),
+    Color(0xFFB84277),
+    Color(0xFF8E5BC4),
+    Color(0xFF4C9A57),
+  ];
+  final palette = dark ? darkPalette : light;
+  final hash = seed.codeUnits.fold<int>(0, (a, b) => (a * 31 + b) & 0x7fffffff);
+  return palette[hash % palette.length];
+}
+
 /// Строка списка чатов: собеседник, последнее сообщение, время, непрочитанные.
 class _ChatTile extends ConsumerWidget {
   const _ChatTile({required this.chat, required this.myUid});
@@ -155,16 +179,19 @@ class _ChatTile extends ConsumerWidget {
         : (other?.displayName ?? '…');
     final hasMessages = chat.lastMessageText != null;
     var subtitle = hasMessages ? chat.lastMessageText! : 'Нет сообщений';
-    if (isGroup &&
-        hasMessages &&
-        chat.lastMessageSenderId != null &&
-        chat.lastMessageSenderId != myUid) {
-      final sender =
-          ref.watch(profileProvider(chat.lastMessageSenderId!)).value;
-      if (sender != null) {
-        subtitle = '${sender.displayName}: $subtitle';
+    if (isGroup && hasMessages && chat.lastMessageSenderId != null) {
+      if (chat.lastMessageSenderId == myUid) {
+        subtitle = 'Ты: $subtitle';
+      } else {
+        final sender =
+            ref.watch(profileProvider(chat.lastMessageSenderId!)).value;
+        if (sender != null) {
+          subtitle = '${sender.displayName}: $subtitle';
+        }
       }
     }
+    final avatarSeed = isGroup ? chat.id : otherUid;
+    final avatarBg = _avatarColor(avatarSeed, theme.brightness == Brightness.dark);
 
     return ListTile(
       onTap: () => context.push('/chat/${chat.id}'),
@@ -184,11 +211,16 @@ class _ChatTile extends ConsumerWidget {
         ),
         child: CircleAvatar(
           radius: 24,
+          backgroundColor: avatarBg,
+          foregroundColor: Colors.white,
           child: isGroup
               ? const Icon(Icons.group, size: 26)
               : Text(
                   _initial(title),
-                  style: theme.textTheme.titleMedium,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
         ),
       ),

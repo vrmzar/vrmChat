@@ -1,5 +1,6 @@
 import 'dart:collection';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +39,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _loadingOlder = false;
   bool _hasMoreOlder = true;
   Message? _replyTo;
+
+  /// Сообщения, которые не удалось отправить (локально, до повтора).
+  final Map<String, Message> _failed = {};
 
   @override
   void initState() {
@@ -109,14 +113,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _startReply(Message message) {
+    if (message.isFailed) return;
+    HapticFeedback.selectionClick();
     setState(() => _replyTo = message);
     _focusNode.requestFocus();
   }
 
-  /// Меню по долгому нажатию на сообщение: «Ответить» и (для своих) «Удалить».
+  /// Меню по долгому нажатию: «Ответить», «Копировать» и (для своих) «Удалить».
   Future<void> _showMessageActions(Message message) async {
     final myUid = ref.read(authRepositoryProvider).currentUser?.uid;
     final isMine = message.senderId == myUid;
+    final failed = message.isFailed;
     final theme = Theme.of(context);
     await showModalBottomSheet<void>(
       context: context,
@@ -135,15 +142,41 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
             ),
-            ListTile(
-              leading: const Icon(Icons.reply_rounded),
-              title: const Text('Ответить'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _startReply(message);
-              },
-            ),
-            if (isMine)
+            if (!failed)
+              ListTile(
+                leading: const Icon(Icons.reply_rounded),
+                title: const Text('Ответить'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _startReply(message);
+                },
+              ),
+            if (!failed)
+              ListTile(
+                leading: const Icon(Icons.copy_rounded),
+                title: const Text('Копировать'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  Clipboard.setData(ClipboardData(text: message.text));
+                  HapticFeedback.selectionClick();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Скопировано')),
+                  );
+                },
+              ),
+            if (failed)
+              ListTile(
+                leading: Icon(Icons.refresh_rounded, color: theme.colorScheme.primary),
+                title: Text(
+                  'Повторить',
+                  style: TextStyle(color: theme.colorScheme.primary),
+                ),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _retryFailed(message);
+                },
+              ),
+            if (isMine || failed)
               ListTile(
                 leading: Icon(
                   Icons.delete_outline_rounded,
@@ -155,13 +188,43 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
-                  _deleteMessage(message);
+                  _confirmAndDelete(message);
                 },
               ),
           ],
         ),
       ),
     );
+  }
+
+  /// Удаление: в группе — с подтверждением; неотправленное — локально.
+  Future<void> _confirmAndDelete(Message message) async {
+    if (message.isFailed) {
+      setState(() => _failed.remove(message.id));
+      return;
+    }
+    final chat = ref.read(chatProvider(widget.chatId)).value;
+    if (chat?.isGroup ?? false) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Удалить сообщение?'),
+          content: const Text('Оно исчезнет у всех участников группы.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Отмена'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Удалить'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+    }
+    await _deleteMessage(message);
   }
 
   Future<void> _deleteMessage(Message message) async {
@@ -201,23 +264,45 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final text = _controller.text.trim();
     if (text.isEmpty) return;
+    HapticFeedback.lightImpact();
 
     final replyToId = _replyTo?.id;
     // Поле очищаем сразу: сообщение появится в списке локально («отправляется…»),
     // а после подтверждения сервером получит настоящее время.
     _controller.clear();
     if (_replyTo != null) setState(() => _replyTo = null);
+    await _deliver(text: text, replyToId: replyToId);
+  }
+
+  /// Отправляет сообщение; при ошибке оставляет его в списке как «не отправлено»
+  /// с возможностью повторить.
+  Future<void> _deliver({required String text, String? replyToId}) async {
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
+    if (uid == null) return;
+    final tempId = 'failed-${DateTime.now().microsecondsSinceEpoch}';
     final error = await ref.read(chatRepositoryProvider).sendMessage(
           chatId: widget.chatId,
           senderId: uid,
           text: text,
           replyToId: replyToId,
         );
-    if (error != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error)),
-      );
+    if (!mounted) return;
+    if (error != null) {
+      setState(() {
+        _failed[tempId] = Message(
+          id: tempId,
+          senderId: uid,
+          text: text,
+          replyToId: replyToId,
+          isFailed: true,
+        );
+      });
     }
+  }
+
+  Future<void> _retryFailed(Message message) async {
+    setState(() => _failed.remove(message.id));
+    await _deliver(text: message.text, replyToId: message.replyToId);
   }
 
   /// Порядок для отображения (сверху вниз в `ListView(reverse: true)` —
@@ -233,7 +318,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       }
     }
     dated.sort((a, b) => b.sentAt!.compareTo(a.sentAt!));
-    return <Message>[...pending.reversed, ...dated];
+    return <Message>[...pending.reversed, ..._failed.values, ...dated];
   }
 
   @override
@@ -451,6 +536,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                                 ? null
                                 : authorOf(_known[message.replyToId]),
                             onLongPress: () => _showMessageActions(message),
+                            onSwipeReply: message.isFailed
+                                ? null
+                                : () => _startReply(message),
+                            onRetry: message.isFailed
+                                ? () => _retryFailed(message)
+                                : null,
                           ),
                         ],
                       );
@@ -550,7 +641,8 @@ class _DateSeparator extends StatelessWidget {
 }
 
 /// Пузырь сообщения: свои — справа и цветные, чужие — слева.
-class _MessageBubble extends StatelessWidget {
+/// Свайп вправо — ответить (как в Telegram), long-press — меню действий.
+class _MessageBubble extends StatefulWidget {
   const _MessageBubble({
     required this.message,
     required this.isMine,
@@ -558,6 +650,8 @@ class _MessageBubble extends StatelessWidget {
     required this.replyAuthor,
     required this.onLongPress,
     this.senderName,
+    this.onSwipeReply,
+    this.onRetry,
   });
 
   final Message message;
@@ -566,6 +660,54 @@ class _MessageBubble extends StatelessWidget {
   final Message? replyTo;
   final String? replyAuthor;
   final VoidCallback onLongPress;
+  final VoidCallback? onSwipeReply;
+  final VoidCallback? onRetry;
+
+  @override
+  State<_MessageBubble> createState() => _MessageBubbleState();
+}
+
+class _MessageBubbleState extends State<_MessageBubble>
+    with SingleTickerProviderStateMixin {
+  static const double _maxSwipe = 76;
+  static const double _threshold = 52;
+
+  late final AnimationController _swipe;
+  bool _hapticSent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _swipe = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 180),
+    );
+  }
+
+  @override
+  void dispose() {
+    _swipe.dispose();
+    super.dispose();
+  }
+
+  double get _offset => _swipe.value * _maxSwipe;
+
+  void _onDragUpdate(DragUpdateDetails details) {
+    if (widget.onSwipeReply == null) return;
+    final next = (_offset + details.delta.dx).clamp(0.0, _maxSwipe);
+    _swipe.value = next / _maxSwipe;
+    if (!_hapticSent && next >= _threshold) {
+      _hapticSent = true;
+      HapticFeedback.lightImpact();
+    }
+  }
+
+  void _onDragEnd(DragEndDetails details) {
+    if (widget.onSwipeReply != null && _offset >= _threshold) {
+      widget.onSwipeReply!.call();
+    }
+    _swipe.animateBack(0, duration: const Duration(milliseconds: 180), curve: Curves.easeOutBack);
+  }
 
   static const _senderPaletteDark = <Color>[
     Color(0xFFFFB74D),
@@ -588,7 +730,7 @@ class _MessageBubble extends StatelessWidget {
 
   Color _senderColor(bool dark) {
     final palette = dark ? _senderPaletteDark : _senderPaletteLight;
-    final hash = message.senderId.codeUnits.fold<int>(0, (a, b) => a + b);
+    final hash = widget.message.senderId.codeUnits.fold<int>(0, (a, b) => a + b);
     return palette[hash % palette.length];
   }
 
@@ -596,6 +738,8 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final message = widget.message;
+    final isMine = widget.isMine;
 
     final dark = theme.brightness == Brightness.dark;
     // «Свои» сообщения — в тёплой янтарной гамме под оранжевый фон,
@@ -609,98 +753,163 @@ class _MessageBubble extends StatelessWidget {
     final foreground = isMine
         ? (dark ? const Color(0xFFFFEBD2) : const Color(0xFF3A2400))
         : colors.onSurface;
+    final failed = message.isFailed;
     final pending = message.isPending || message.sentAt == null;
-    final metaText =
-        pending ? 'отправляется…' : formatChatTime(message.sentAt);
+    final metaText = failed
+        ? 'не отправлено · повторить'
+        : pending
+            ? 'отправляется…'
+            : formatChatTime(message.sentAt);
 
-    return GestureDetector(
-      onLongPress: onLongPress,
-      child: Align(
-      alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.sizeOf(context).width * 0.78,
-        ),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (senderName != null && !isMine) ...[
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Padding(
-                  padding: const EdgeInsets.only(bottom: 3),
-                  child: Text(
-                    senderName!,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: _senderColor(dark),
-                      fontWeight: FontWeight.w700,
-                    ),
+    final bubble = Container(
+      margin: const EdgeInsets.symmetric(vertical: 3),
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width * 0.78,
+      ),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (widget.senderName != null && !isMine) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Text(
+                  widget.senderName!,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: _senderColor(dark),
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
-            ],
-            if (message.replyToId != null) ...[
-              Container(
-                margin: const EdgeInsets.only(bottom: 6),
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                decoration: BoxDecoration(
-                  color: foreground.withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(8),
-                  border: Border(
-                    left: BorderSide(
-                      color: foreground.withValues(alpha: 0.5),
-                      width: 3,
-                    ),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      replyTo == null
-                          ? 'Сообщение недоступно'
-                          : (replyAuthor ?? ''),
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: foreground.withValues(alpha: 0.8),
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    if (replyTo != null)
-                      Text(
-                        replyTo!.text,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: foreground.withValues(alpha: 0.8),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
-            Text(
-              message.text,
-              style: theme.textTheme.bodyLarge?.copyWith(color: foreground),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              metaText,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: foreground.withValues(alpha: 0.65),
-                fontSize: 11,
               ),
             ),
           ],
-        ),
+          if (message.replyToId != null) ...[
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: foreground.withValues(alpha: 0.08),
+                borderRadius: BorderRadius.circular(8),
+                border: Border(
+                  left: BorderSide(
+                    color: foreground.withValues(alpha: 0.5),
+                    width: 3,
+                  ),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    widget.replyTo == null
+                        ? 'Сообщение недоступно'
+                        : (widget.replyAuthor ?? ''),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: foreground.withValues(alpha: 0.8),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (widget.replyTo != null)
+                    Text(
+                      widget.replyTo!.text,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: foreground.withValues(alpha: 0.8),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          Text(
+            message.text,
+            style: theme.textTheme.bodyLarge?.copyWith(color: foreground),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            metaText,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: failed
+                  ? (dark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E))
+                  : foreground.withValues(alpha: 0.65),
+              fontSize: 11,
+              fontWeight: failed ? FontWeight.w600 : null,
+            ),
+          ),
+        ],
       ),
+    );
+
+    return GestureDetector(
+      onLongPress: () {
+        HapticFeedback.mediumImpact();
+        widget.onLongPress();
+      },
+      onTap: failed ? widget.onRetry : null,
+      onHorizontalDragStart: widget.onSwipeReply == null ? null : (_) {
+        _hapticSent = false;
+        _swipe.stop();
+      },
+      onHorizontalDragUpdate: widget.onSwipeReply == null ? null : _onDragUpdate,
+      onHorizontalDragEnd: widget.onSwipeReply == null ? null : _onDragEnd,
+      onHorizontalDragCancel: widget.onSwipeReply == null
+          ? null
+          : () => _swipe.animateBack(
+                0,
+                duration: const Duration(milliseconds: 180),
+                curve: Curves.easeOutBack,
+              ),
+      child: Align(
+        alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            // Иконка ответа, которая «выглядывает» слева при свайпе вправо.
+            Positioned(
+              left: 6,
+              top: 0,
+              bottom: 0,
+              child: Center(
+                child: AnimatedBuilder(
+                  animation: _swipe,
+                  builder: (context, _) => Opacity(
+                    opacity: (_offset / _threshold).clamp(0.0, 1.0),
+                    child: Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.18),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.reply_rounded,
+                        size: 20,
+                        color: colors.primary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            AnimatedBuilder(
+              animation: _swipe,
+              builder: (context, child) => Transform.translate(
+                offset: Offset(_offset, 0),
+                child: child,
+              ),
+              child: bubble,
+            ),
+          ],
+        ),
       ),
     );
   }
