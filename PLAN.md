@@ -304,3 +304,6 @@ users/{uid}/tokens/{token}:           fcmToken, updatedAt   — этап 4 (ес
 
 - [x] **Release-подпись + версия 0.1.0+39 (HEAD c868960):** создан release-keystore вне репо (`C:\dev\vrmchat-release\vrmchat-release.jks`, alias `vrmchat`), `android/key.properties` в `.gitignore`; `build.gradle.kts` подписывает release этим ключом (fallback debug). Версия переведена на `0.1.0+39` (Android обновит поверх 1.0.35+38, versionCode 39 > 38). APK: `vrmChat-0.1.0-build0039.apk`; подпись проверена `apksigner`. На телефон не установлено (adb не видел телефон). Дальше — GitHub Release (вручную через браузер, `gh` CLI не установлен; репозиторий приватный — для друзей либо добавить коллабораторов, либо публиковать только с явного согласия).
 
+
+- [x] **Релиз v0.1.0 опубликован (GitHub):** репозиторий rmzar/vrmChat сделан публичным (секретов нет, проверено), тег 0.1.0, Release rmChat 0.1.0 с APK rmChat-0.1.0-build0039.apk (53.2 МБ, sha256 ee3b882a…), README переписан (коммит aeba97). База Firebase очищена (Firestore 0, Auth 0), локальные сервисные ключи удалены (отозвать в консоли — за пользователем). Пользователь зарегистрировался заново.
+
