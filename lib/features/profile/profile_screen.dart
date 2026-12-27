@@ -30,8 +30,10 @@ class ProfileScreen extends ConsumerWidget {
         title: const Text('Профиль'),
         backgroundColor: Colors.transparent,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 24, 24, 120),
+      body: Stack(
+        children: [
+          ListView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 190),
         children: [
           Center(
             child: CircleAvatar(
@@ -89,16 +91,36 @@ class ProfileScreen extends ConsumerWidget {
               );
             },
           ),
-          const SizedBox(height: 4),
-          Center(
-            child: TextButton(
-              onPressed: () => context.push('/about'),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.primary,
-              ),
-              child: const Text(
-                'Хули?',
-                style: TextStyle(fontWeight: FontWeight.w600),
+        ],
+      ),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 74 + MediaQuery.of(context).padding.bottom,
+            child: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextButton(
+                    onPressed: () => context.push('/about'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      minimumSize: const Size(0, 36),
+                    ),
+                    child: const Text(
+                      'Хули?',
+                      style: TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                  Text(
+                    '© 2026 vrmChat',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant.withValues(alpha: 0.7),
+                      fontSize: 10,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

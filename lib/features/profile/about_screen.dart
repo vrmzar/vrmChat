@@ -430,6 +430,14 @@ class _Finale extends StatelessWidget {
             fontSize: 13,
           ),
         ),
+        const SizedBox(height: 10),
+        Text(
+          '© 2026 vrmChat',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.35),
+            fontSize: 12,
+          ),
+        ),
       ],
     );
   }
