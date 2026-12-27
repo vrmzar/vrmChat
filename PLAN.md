@@ -279,3 +279,6 @@ users/{uid}/tokens/{token}:           fcmToken, updatedAt   — этап 4 (ес
 
 - [x] **Новая иконка из финального лого (1.0.25+28, HEAD 272a15a):** ssets/branding/logo_final.jpg (стеклянная V + кольцо-пузырь, Gemini) → mipmap PNG 48..192 (legacy) + adaptive foreground drawable-xxxhdpi/ic_launcher_foreground_img.png (feathered-кроп) на фоне #141B21. Старый векторный foreground удалён.
 
+
+- [x] **Иконка без квадратной подложки (1.0.26+29, HEAD 1dbac7d):** из logo_final.jpg вырезан янтарный глиф (V + кольцо-пузырь + хвостик + свечение) по теплоте цвета (R-B), подложка/рамка отброшены; ssets/branding/logo_glyph.png (1024, альфа), adaptive foreground 432 (глиф ~70% канвы, прозрачный фон, background #141B21), legacy mipmap PNG на #141B21. Сборка готова, на телефон не установлена (adb не видел телефон).
+
