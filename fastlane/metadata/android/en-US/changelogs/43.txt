@@ -1,0 +1,6 @@
+vrmChat 0.1.4 (build 0043)
+
+- Chat search and filters: All / Unread / Groups
+- Message drafts: text is saved and shown in the chat list
+- Grouping of consecutive messages from the same sender
+- Plus UX P0: swipe-to-reply, copy menu, retry failed send, colored avatars, haptics

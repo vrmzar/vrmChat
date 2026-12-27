@@ -10,6 +10,7 @@ import '../../core/chat/chat_time.dart';
 import '../../core/widgets/glass.dart';
 import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
+import '../../data/draft_store.dart';
 import '../../data/profile_repository.dart';
 import 'chat_background.dart';
 
@@ -46,12 +47,21 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    // Возвращаем несохранённый черновик этого чата.
+    _controller.text = DraftStore.instance.get(widget.chatId);
+    _controller.addListener(_onDraftChanged);
     _scrollController.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) => _markRead());
   }
 
+  void _onDraftChanged() {
+    DraftStore.instance.set(widget.chatId, _controller.text);
+  }
+
   @override
   void dispose() {
+    _controller.removeListener(_onDraftChanged);
+    DraftStore.instance.flush();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     _controller.dispose();
@@ -512,6 +522,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       final olderTime = older?.sentAt ?? now;
                       final showDateSeparator = older == null ||
                           !isSameDay(messageTime, olderTime);
+                      // Группировка подряд идущих сообщений одного отправителя:
+                      // (одна дата, не больше 3 минут между ними).
+                      final grouped = older != null &&
+                          !showDateSeparator &&
+                          older.senderId == message.senderId &&
+                          !message.isFailed &&
+                          !older.isFailed &&
+                          message.sentAt != null &&
+                          older.sentAt != null &&
+                          message.sentAt!
+                                  .difference(older.sentAt!)
+                                  .inMinutes <
+                              3;
 
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -526,7 +549,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           _MessageBubble(
                             message: message,
                             isMine: message.senderId == myUid,
-                            senderName: isGroup && message.senderId != myUid
+                            grouped: grouped,
+                            senderName: isGroup &&
+                                    !grouped &&
+                                    message.senderId != myUid
                                 ? (senderNames[message.senderId] ?? 'Участник')
                                 : null,
                             replyTo: message.replyToId == null
@@ -649,6 +675,7 @@ class _MessageBubble extends StatefulWidget {
     required this.replyTo,
     required this.replyAuthor,
     required this.onLongPress,
+    this.grouped = false,
     this.senderName,
     this.onSwipeReply,
     this.onRetry,
@@ -656,6 +683,7 @@ class _MessageBubble extends StatefulWidget {
 
   final Message message;
   final bool isMine;
+  final bool grouped;
   final String? senderName;
   final Message? replyTo;
   final String? replyAuthor;
@@ -762,7 +790,7 @@ class _MessageBubbleState extends State<_MessageBubble>
             : formatChatTime(message.sentAt);
 
     final bubble = Container(
-      margin: const EdgeInsets.symmetric(vertical: 3),
+      margin: EdgeInsets.only(top: widget.grouped ? 1 : 3, bottom: 3),
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 6),
       constraints: BoxConstraints(
         maxWidth: MediaQuery.sizeOf(context).width * 0.78,

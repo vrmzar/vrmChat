@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'data/draft_store.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -17,5 +18,6 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  await DraftStore.instance.load();
   runApp(const ProviderScope(child: VrmChatApp()));
 }

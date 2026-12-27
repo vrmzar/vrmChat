@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,15 +7,33 @@ import '../../core/chat/chat_rules.dart';
 import '../../core/chat/chat_time.dart';
 import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
+import '../../data/draft_store.dart';
 import '../../data/profile_repository.dart';
 import '../chat/chat_background.dart';
 
-/// Экран чатов: realtime-список личных чатов пользователя.
-class ChatsScreen extends ConsumerWidget {
+enum _ChatFilter { all, unread, groups }
+
+/// Экран чатов: realtime-список личных чатов и групп, локальный поиск и фильтры.
+class ChatsScreen extends ConsumerStatefulWidget {
   const ChatsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChatsScreen> createState() => _ChatsScreenState();
+}
+
+class _ChatsScreenState extends ConsumerState<ChatsScreen> {
+  final _searchController = TextEditingController();
+  _ChatFilter _filter = _ChatFilter.all;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final uid = ref.watch(authRepositoryProvider).currentUser?.uid;
@@ -112,15 +131,169 @@ class ChatsScreen extends ConsumerWidget {
             );
           }
 
-          return ListView.separated(
-            padding: const EdgeInsets.only(bottom: 96),
-            itemCount: chats.length,
-            separatorBuilder: (context, index) => const SizedBox(height: 4),
-            itemBuilder: (context, index) =>
-                _ChatTile(chat: chats[index], myUid: uid),
+          // Заголовок и признак непрочитанного для локального поиска/фильтра.
+          String titleOf(Chat chat) {
+            if (chat.isGroup) {
+              return chat.groupTitle.isEmpty ? 'Группа' : chat.groupTitle;
+            }
+            final otherUid = chat.otherMemberId(uid);
+            return ref.watch(profileProvider(otherUid)).value?.displayName ??
+                '…';
+          }
+
+          bool isUnread(Chat chat) {
+            final meta =
+                ref.watch(chatMetaProvider((uid: uid, chatId: chat.id))).value;
+            return ChatRules.hasUnread(
+              myUid: uid,
+              lastMessageSenderId: chat.lastMessageSenderId,
+              lastMessageSentAt: chat.lastMessageSentAt,
+              lastReadAt: meta?.lastReadAt,
+            );
+          }
+
+          final query = _query.trim().toLowerCase();
+          final visible = chats.where((chat) {
+            if (_filter == _ChatFilter.groups && !chat.isGroup) return false;
+            if (_filter == _ChatFilter.unread && !isUnread(chat)) return false;
+            if (query.isEmpty) return true;
+            final title = titleOf(chat).toLowerCase();
+            final last = (chat.lastMessageText ?? '').toLowerCase();
+            return title.contains(query) || last.contains(query);
+          }).toList();
+
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: TextField(
+                  controller: _searchController,
+                  onChanged: (value) => setState(() => _query = value),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: 'Поиск по чатам',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _query.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: 'Очистить',
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          ),
+                    filled: true,
+                    fillColor: colors.surfaceContainerHighest
+                        .withValues(alpha: 0.55),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 10),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Row(
+                  children: [
+                    _FilterChip(
+                      label: 'Все',
+                      selected: _filter == _ChatFilter.all,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _filter = _ChatFilter.all);
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterChip(
+                      label: 'Непрочитанные',
+                      selected: _filter == _ChatFilter.unread,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _filter = _ChatFilter.unread);
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    _FilterChip(
+                      label: 'Группы',
+                      selected: _filter == _ChatFilter.groups,
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        setState(() => _filter = _ChatFilter.groups);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: visible.isEmpty
+                    ? Center(
+                        child: Text(
+                          'Ничего не найдено',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.only(bottom: 96),
+                        itemCount: visible.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 4),
+                        itemBuilder: (context, index) =>
+                            _ChatTile(chat: visible[index], myUid: uid),
+                      ),
+              ),
+            ],
           );
         },
       ),
+      ),
+    );
+  }
+}
+
+class _FilterChip extends StatelessWidget {
+  const _FilterChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: selected
+          ? colors.primary.withValues(alpha: 0.22)
+          : colors.surfaceContainerHighest.withValues(alpha: 0.45),
+      shape: StadiumBorder(
+        side: BorderSide(
+          color: selected
+              ? colors.primary.withValues(alpha: 0.7)
+              : colors.outlineVariant.withValues(alpha: 0.4),
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          child: Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: selected ? colors.primary : colors.onSurfaceVariant,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -232,15 +405,24 @@ class _ChatTile extends ConsumerWidget {
           fontWeight: unread ? FontWeight.w700 : FontWeight.w500,
         ),
       ),
-      subtitle: Text(
-        subtitle,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: unread ? colors.onSurface : colors.onSurfaceVariant,
-          fontWeight: unread ? FontWeight.w600 : null,
-          fontStyle: hasMessages ? null : FontStyle.italic,
-        ),
+      subtitle: ValueListenableBuilder<int>(
+        valueListenable: DraftStore.instance.revision,
+        builder: (context, _, _) {
+          final draft = DraftStore.instance.get(chat.id).trim();
+          final hasDraft = draft.isNotEmpty;
+          return Text(
+            hasDraft ? 'Черновик: $draft' : subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: hasDraft
+                  ? colors.primary
+                  : (unread ? colors.onSurface : colors.onSurfaceVariant),
+              fontWeight: unread || hasDraft ? FontWeight.w600 : null,
+              fontStyle: hasMessages || hasDraft ? null : FontStyle.italic,
+            ),
+          );
+        },
       ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
