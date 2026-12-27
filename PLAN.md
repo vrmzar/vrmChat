@@ -313,3 +313,6 @@ users/{uid}/tokens/{token}:           fcmToken, updatedAt   — этап 4 (ес
 
 - [x] **Подготовка к F-Droid/IzzyOnDroid:** лицензия GPL-3.0 (LICENSE), fastlane-метаданные astlane/metadata/android/{ru-RU,en-US} (title, short/full description, changelogs/40.txt, images/icon.png 512×512), README — раздел «Лицензия». Осталось: выложить GitHub Release v0.1.1 с APK и подать заявку в IzzyOnDroid (официальный F-Droid — позже, из-за проприетарных Firebase-зависимостей). Страница GitHub Pages пока не включена (404).
 
+
+- [x] **Релиз v0.1.1 + Pages + лицензия:** GitHub Release v0.1.1 (APK vrmChat-0.1.1-build0040.apk, 53.7 МБ), правила Firestore с группами опубликованы, сборка установлена на телефон; GitHub Pages включены, страница https://vrmzar.github.io/vrmChat/ работает (200), в ней «Чаты, группы, угар!», подтягивает последний релиз; README — прямые ссылки на 0.1.1, Obtainium, раздел «Лицензия» (GPL-3.0); fastlane-метаданные ru-RU/en-US + иконка 512. IzzyOnDroid/Codeberg — не идём: Codeberg 502 для анонимов + ограничение LLM-контента, политика IzzyOnDroid «vibe-coded apps will be rejected», лимит ~30 МБ; официальный F-Droid — позже/маловероятно из-за Firebase. Стенд титров — 	ools/credits_preview/index.html. Мелочь: Pages-страница обновлена («Чаты, группы, угар»).
+

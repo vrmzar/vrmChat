@@ -5,7 +5,9 @@
 
 ### ⬇ [Скачать последний APK](https://github.com/vrmzar/vrmChat/releases/latest)
 
-Прямая ссылка: [vrmChat-0.1.0-build0039.apk](https://github.com/vrmzar/vrmChat/releases/download/v0.1.0/vrmChat-0.1.0-build0039.apk) · Страница скачивания с большой кнопкой: **https://vrmzar.github.io/vrmChat/**
+Прямая ссылка: [vrmChat-0.1.1-build0040.apk](https://github.com/vrmzar/vrmChat/releases/download/v0.1.1/vrmChat-0.1.1-build0040.apk) · Страница скачивания с большой кнопкой: **https://vrmzar.github.io/vrmChat/**
+
+Обновлять APK удобно через [Obtainium](https://github.com/ImranR98/Obtainium): добавь в нём ссылку на этот репозиторий (`https://github.com/vrmzar/vrmChat`) — он сам найдёт новые релизы.
 
 Серьёзно: это личный мессенджер, который мы делаем сами — для себя, друзей и всех, кому надоели
 чужие правила, жирные клиенты и очереди на модерацию. Android, Flutter, Firebase Spark,
