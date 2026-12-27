@@ -69,8 +69,8 @@ class AboutScreen extends StatelessWidget {
                     const _AuthorCard(
                       name: 'Стас',
                       handle: '@vrmzar',
-                      role: 'идея, дизайн, разработка',
-                      extra: 'github.com/vrmzar',
+                      role: 'Старший специалист по скриншотам',
+                      extra: 'идея, дизайн, разработка · github.com/vrmzar',
                     ),
                     const SizedBox(height: 12),
                     const _AuthorCard(
