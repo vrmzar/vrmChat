@@ -1,0 +1,4 @@
+vrmChat 0.1.2 (build 0041)
+
+- Telegram-style chat composer: line wrapping, grows up to 6 lines, then scrolls with cursor
+- Download page: 0.1.2 fallback link, no-store fetch
