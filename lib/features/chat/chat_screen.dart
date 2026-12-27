@@ -542,12 +542,7 @@ class _MessageBubble extends StatelessWidget {
         ),
         decoration: BoxDecoration(
           color: background,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(isMine ? 16 : 4),
-            bottomRight: Radius.circular(isMine ? 4 : 16),
-          ),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -636,9 +631,9 @@ class _Composer extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
-    // Кнопка отправки — того же цвета, что и «свои» пузыри сообщений.
-    final ownBg = dark ? const Color(0xFF5A3410) : const Color(0xFFFFD79C);
-    final ownFg = dark ? const Color(0xFFFFEBD2) : const Color(0xFF3A2400);
+    // Кнопка отправки — янтарный акцент, по мотивам «своих» пузырей.
+    final ownBg = dark ? const Color(0xFFE58A1F) : const Color(0xFFFFC266);
+    final ownFg = dark ? const Color(0xFF2A1600) : const Color(0xFF3A2400);
 
     return GlassContainer(
       radius: const BorderRadius.vertical(top: Radius.circular(22)),
