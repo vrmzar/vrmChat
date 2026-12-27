@@ -273,3 +273,6 @@ users/{uid}/tokens/{token}:           fcmToken, updatedAt   — этап 4 (ес
 
 - [x] **Выбор темы** (Системная / Светлая / Тёмная): `ThemeController` (SharedPreferences) + экран «Тема» в «Настройки → Оформление»; `MaterialApp.themeMode` из провайдера; иконки статус-бара/навигации под тему в `app.dart`; edge-to-edge сохранён. Сборка 1.0.22+25, HEAD 74cce1b.
 
+
+- [x] **Фикс-партия по FEEDBACK (1.0.23+26, HEAD 5428423):** liquid-glass (blur+saturate+sheen+rim), оранжевый seed, «Контакты» = список + поиск, без разделителей, тени аватаров, рамка поля ввода, подпись в «Теме» убрана. FEEDBACK.md: пункты 1–6 fixed.
+
