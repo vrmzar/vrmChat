@@ -56,6 +56,19 @@ class ProfileScreen extends ConsumerWidget {
               style: theme.textTheme.bodyLarge?.copyWith(color: colors.primary),
             ),
           ),
+          if (profile != null && profile.status.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Center(
+              child: Text(
+                profile.status,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           FilledButton.icon(
             onPressed: () => context.push('/profile-edit'),

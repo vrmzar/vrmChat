@@ -88,8 +88,10 @@ class ContactsScreen extends ConsumerWidget {
                     ? '?'
                     : title.characters.first.toUpperCase();
 
+                final status = other?.status ?? '';
                 return ListTile(
                   onTap: () => context.push('/chat/${chat.id}'),
+                  isThreeLine: status.isNotEmpty,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   leading: Container(
                     decoration: BoxDecoration(
@@ -108,9 +110,29 @@ class ContactsScreen extends ConsumerWidget {
                     ),
                   ),
                   title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: theme.textTheme.titleMedium),
-                  subtitle: Text(
-                    other == null ? '' : '@${other.username}',
-                    style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        other == null ? '' : '@${other.username}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (status.isNotEmpty)
+                        Text(
+                          status,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                    ],
                   ),
                   trailing: const Icon(Icons.chevron_right),
                 );

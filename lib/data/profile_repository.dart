@@ -7,11 +7,13 @@ class UserProfile {
     required this.uid,
     required this.displayName,
     required this.username,
+    this.status = '',
   });
 
   final String uid;
   final String displayName;
   final String username;
+  final String status;
 
   factory UserProfile.fromDocument(DocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data() ?? const <String, dynamic>{};
@@ -19,6 +21,7 @@ class UserProfile {
       uid: doc.id,
       displayName: (data['displayName'] as String?) ?? '',
       username: (data['username'] as String?) ?? '',
+      status: (data['status'] as String?) ?? '',
     );
   }
 }
@@ -68,6 +71,7 @@ class ProfileRepository {
     required String uid,
     required String displayName,
     required String username,
+    String status = '',
   }) async {
     final users = _firestore.collection('users');
     final usernames = _firestore.collection('usernames');
@@ -102,12 +106,14 @@ class ProfileRepository {
           transaction.update(userRef, <String, dynamic>{
             'displayName': displayName,
             'username': username,
+            'status': status,
             'updatedAt': now,
           });
         } else {
           transaction.set(userRef, <String, dynamic>{
             'displayName': displayName,
             'username': username,
+            'status': status,
             'createdAt': now,
             'updatedAt': now,
           });

@@ -286,9 +286,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 children: [
                   Text(other.displayName, style: theme.textTheme.titleMedium),
                   Text(
-                    '@${other.username}',
+                    other.status.isNotEmpty
+                        ? other.status
+                        : '@${other.username}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
+                      fontStyle: other.status.isNotEmpty
+                          ? FontStyle.italic
+                          : FontStyle.normal,
                     ),
                   ),
                 ],

@@ -17,17 +17,20 @@ class ProfileEditScreen extends ConsumerStatefulWidget {
 class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
   final _nameController = TextEditingController();
   final _usernameController = TextEditingController();
+  final _statusController = TextEditingController();
 
   bool _initialized = false;
   bool _busy = false;
   String? _nameError;
   String? _usernameError;
+  String? _statusError;
   String? _generalError;
 
   @override
   void dispose() {
     _nameController.dispose();
     _usernameController.dispose();
+    _statusController.dispose();
     super.dispose();
   }
 
@@ -37,13 +40,16 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
 
     final name = ProfileRules.normalizeDisplayName(_nameController.text);
     final username = ProfileRules.normalizeUsername(_usernameController.text);
+    final status = ProfileRules.normalizeStatus(_statusController.text);
     final nameError = ProfileRules.validateDisplayName(name);
     final usernameError = ProfileRules.validateUsername(username);
+    final statusError = ProfileRules.validateStatus(status);
 
-    if (nameError != null || usernameError != null) {
+    if (nameError != null || usernameError != null || statusError != null) {
       setState(() {
         _nameError = nameError;
         _usernameError = usernameError;
+        _statusError = statusError;
         _generalError = null;
       });
       return;
@@ -53,6 +59,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       _busy = true;
       _nameError = null;
       _usernameError = null;
+      _statusError = null;
       _generalError = null;
     });
 
@@ -61,6 +68,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
             uid: uid,
             displayName: name,
             username: username,
+            status: status,
           );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -94,6 +102,7 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
       _initialized = true;
       _nameController.text = profile.displayName;
       _usernameController.text = profile.username;
+      _statusController.text = profile.status;
     }
 
     return Scaffold(
@@ -148,6 +157,26 @@ class _ProfileEditScreenState extends ConsumerState<ProfileEditScreen> {
                   helperText:
                       'Латинские буквы, цифры и «_», от ${ProfileRules.minUsernameLength} до ${ProfileRules.maxUsernameLength} символов',
                   errorText: _usernameError,
+                  border: const OutlineInputBorder(),
+                  counterText: '',
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _statusController,
+                enabled: !_busy,
+                maxLength: ProfileRules.maxStatusLength,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                onChanged: (_) {
+                  if (_statusError != null) setState(() => _statusError = null);
+                },
+                onSubmitted: (_) => uid == null ? null : _submit(uid),
+                decoration: InputDecoration(
+                  labelText: 'О себе',
+                  hintText: 'Короткий статус для собеседников',
+                  helperText: 'Необязательно · до ${ProfileRules.maxStatusLength} символов',
+                  errorText: _statusError,
                   border: const OutlineInputBorder(),
                   counterText: '',
                 ),

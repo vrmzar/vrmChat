@@ -56,4 +56,17 @@ void main() {
       expect(ProfileRules.validateUsername('_vrmzar'), contains('начинаться с латинской буквы'));
     });
   });
+
+  group('ProfileRules: «О себе»', () {
+    test('нормализация схлопывает пробелы и переносы строк', () {
+      expect(ProfileRules.normalizeStatus('  на связи\n  всегда  '), 'на связи всегда');
+    });
+
+    test('пустой статус допустим, лимит 70 символов', () {
+      expect(ProfileRules.validateStatus(''), isNull);
+      expect(ProfileRules.validateStatus('   '), isNull);
+      expect(ProfileRules.validateStatus('а' * 70), isNull);
+      expect(ProfileRules.validateStatus('а' * 71), contains('не больше 70'));
+    });
+  });
 }

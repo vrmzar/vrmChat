@@ -251,6 +251,16 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                                       color: colors.primary,
                                     ),
                                   ),
+                                  if (found.status.isNotEmpty)
+                                    Text(
+                                      found.status,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: colors.onSurfaceVariant,
+                                        fontStyle: FontStyle.italic,
+                                      ),
+                                    ),
                                 ],
                               ),
                             ),

@@ -6,6 +6,7 @@ class ProfileRules {
   static const int maxDisplayNameLength = 32;
   static const int minUsernameLength = 3;
   static const int maxUsernameLength = 20;
+  static const int maxStatusLength = 70;
 
   static final RegExp _allowedUsername = RegExp(r'^[a-z0-9_]+$');
   static final RegExp _startsWithLetter = RegExp(r'^[a-z]');
@@ -20,6 +21,20 @@ class ProfileRules {
       value = value.substring(1);
     }
     return value;
+  }
+
+  /// Статус «О себе»: обрезаем края, переносы строк и лишние пробелы
+  /// схлопываем в один пробел (статус — одна строка).
+  static String normalizeStatus(String raw) =>
+      raw.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  /// Возвращает текст ошибки для статуса или `null` (пустой статус допустим).
+  static String? validateStatus(String raw) {
+    final value = normalizeStatus(raw);
+    if (value.length > maxStatusLength) {
+      return 'О себе: не больше $maxStatusLength символов.';
+    }
+    return null;
   }
 
   /// Возвращает текст ошибки для имени или `null`, если всё в порядке.
