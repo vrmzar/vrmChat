@@ -295,6 +295,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               ),
       ),
       body: SafeArea(
+        bottom: false,
         child: Column(
           children: [
             Expanded(
@@ -640,14 +641,20 @@ class _Composer extends StatelessWidget {
     final ownFg = dark ? const Color(0xFFFFEBD2) : const Color(0xFF3A2400);
 
     return GlassContainer(
-      radius: BorderRadius.zero,
+      radius: const BorderRadius.vertical(top: Radius.circular(22)),
       blur: 28,
       shadow: false,
-      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+      padding: EdgeInsets.zero,
       border: Border(
-        top: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.5)),
+        top: BorderSide(
+          color: Colors.white.withValues(alpha: dark ? 0.12 : 0.7),
+        ),
       ),
-      child: Column(
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (replyTo != null)
@@ -656,8 +663,10 @@ class _Composer extends StatelessWidget {
               author: replyAuthor ?? '',
               onCancel: onCancelReply,
             ),
-          Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+          SizedBox(
+            height: 48,
+            child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: TextField(
@@ -674,7 +683,7 @@ class _Composer extends StatelessWidget {
                 fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.55),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
-                  vertical: 10,
+                  vertical: 12,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
@@ -690,12 +699,17 @@ class _Composer extends StatelessWidget {
             style: IconButton.styleFrom(
               backgroundColor: ownBg,
               foregroundColor: ownFg,
+              fixedSize: const Size(48, 48),
+              padding: EdgeInsets.zero,
             ),
             icon: const Icon(Icons.send_rounded),
           ),
         ],
       ),
+          ),
         ],
+      ),
+        ),
       ),
     );
   }
