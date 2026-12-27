@@ -89,6 +89,19 @@ class ProfileScreen extends ConsumerWidget {
               );
             },
           ),
+          const SizedBox(height: 4),
+          Center(
+            child: TextButton(
+              onPressed: () => context.push('/about'),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.primary,
+              ),
+              child: const Text(
+                'Хули?',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
         ],
       ),
       ),
