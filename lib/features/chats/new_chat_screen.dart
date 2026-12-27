@@ -131,7 +131,7 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
     return ChatBackground(
       child: Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Контакты')),
+      appBar: AppBar(backgroundColor: Colors.transparent, title: const Text('Новый чат')),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -165,7 +165,22 @@ class _NewChatScreenState extends ConsumerState<NewChatScreen> {
                   prefixText: '@',
                   hintText: 'username',
                   errorText: _fieldError,
-                  border: const OutlineInputBorder(),
+                  filled: true,
+                  fillColor: colors.surface.withValues(alpha: 0.6),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: colors.primary.withValues(alpha: 0.85),
+                      width: 1.5,
+                    ),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(color: colors.primary, width: 2),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
               ),
               const SizedBox(height: 12),

@@ -65,6 +65,12 @@ class ProfileScreen extends ConsumerWidget {
             onPressed: () => ref.read(authRepositoryProvider).signOut(),
             icon: const Icon(Icons.logout),
             label: const Text('Выйти'),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: colors.surface.withValues(alpha: 0.55),
+              foregroundColor: colors.onSurface,
+              side: BorderSide(color: colors.onSurface.withValues(alpha: 0.35)),
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
           ),
           const SizedBox(height: 28),
           FutureBuilder<PackageInfo>(

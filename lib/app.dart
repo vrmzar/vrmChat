@@ -14,7 +14,7 @@ class VrmChatApp extends ConsumerWidget {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeProvider).value ?? ThemeMode.system;
 
-    const seedColor = Color(0xFF3F6DF5);
+    const seedColor = Color(0xFFFF9F00);
 
     // Иконки системных панелей под текущую тему: светлые на тёмной,
     // тёмные на светлой; сами панели прозрачные (edge-to-edge).

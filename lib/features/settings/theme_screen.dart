@@ -56,13 +56,6 @@ class ThemeScreen extends ConsumerWidget {
                 onTap: () => ref.read(themeProvider.notifier).setMode(option.mode),
               ),
             ),
-          const SizedBox(height: 8),
-          Text(
-            'Выбор сохраняется на этом устройстве.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
         ],
       ),
     );

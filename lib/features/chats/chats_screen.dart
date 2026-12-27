@@ -115,8 +115,7 @@ class ChatsScreen extends ConsumerWidget {
           return ListView.separated(
             padding: const EdgeInsets.only(bottom: 96),
             itemCount: chats.length,
-            separatorBuilder: (context, index) =>
-                const Divider(height: 1, indent: 76),
+            separatorBuilder: (context, index) => const SizedBox(height: 4),
             itemBuilder: (context, index) =>
                 _ChatTile(chat: chats[index], myUid: uid),
           );
@@ -157,11 +156,25 @@ class _ChatTile extends ConsumerWidget {
     return ListTile(
       onTap: () => context.push('/chat/${chat.id}'),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      leading: CircleAvatar(
-        radius: 24,
-        child: Text(
-          _initial(title),
-          style: theme.textTheme.titleMedium,
+      leading: Container(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(
+                alpha: theme.brightness == Brightness.dark ? 0.35 : 0.18,
+              ),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: CircleAvatar(
+          radius: 24,
+          child: Text(
+            _initial(title),
+            style: theme.textTheme.titleMedium,
+          ),
         ),
       ),
       title: Text(

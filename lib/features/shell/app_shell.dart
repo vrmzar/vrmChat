@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/glass.dart';
 import '../chats/chats_screen.dart';
-import '../chats/new_chat_screen.dart';
+import '../chats/contacts_screen.dart';
 import '../profile/profile_screen.dart';
 import '../settings/settings_screen.dart';
 
@@ -26,7 +26,7 @@ class AppShell extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final body = switch (tabIndex) {
       0 => const ChatsScreen(),
-      1 => const NewChatScreen(),
+      1 => const ContactsScreen(),
       2 => const SettingsScreen(),
       _ => const ProfileScreen(),
     };
