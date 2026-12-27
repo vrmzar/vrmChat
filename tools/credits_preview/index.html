@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vrmChat — титры (стенд скорости)</title>
+<style>
+  :root { --amber: #FF9F00; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%;
+    background: #1b1f25;
+    font-family: "Segoe UI", Roboto, Arial, sans-serif;
+    color: #e9ecef;
+  }
+  .wrap {
+    display: flex; gap: 28px; align-items: center; justify-content: center;
+    min-height: 100%; padding: 24px;
+  }
+  .phone {
+    position: relative;
+    width: 380px; height: 760px;
+    background: #000;
+    border-radius: 34px;
+    border: 8px solid #2c323a;
+    box-shadow: 0 18px 60px rgba(0,0,0,.6);
+    overflow: hidden;
+    flex: 0 0 auto;
+    cursor: pointer;
+    user-select: none;
+  }
+  .roll {
+    position: absolute; inset: 0;
+    overflow: hidden;
+  }
+  .content {
+    position: absolute; left: 0; right: 0; top: 0;
+    padding: 30% 0 75% 0;          /* как в приложении: 0.30h сверху, 0.75h снизу */
+    text-align: center;
+    will-change: transform;
+  }
+  .logo {
+    width: 228px; height: 228px; object-fit: contain;
+    display: block; margin: 0 auto;
+    filter: drop-shadow(0 0 18px rgba(255,159,0,.18));
+  }
+  .app-name {
+    font-size: 32px; font-weight: 700; letter-spacing: .4px;
+    color: #fff; margin-top: 8px;
+  }
+  .tag {
+    font-size: 12px; font-weight: 600; letter-spacing: 2.4px;
+    color: rgba(255,159,0,.85); margin-top: 10px;
+  }
+  .section { margin-top: 44px; }
+  .section-title {
+    font-size: 12px; font-weight: 600; letter-spacing: 3.2px;
+    color: rgba(255,255,255,.45);
+    margin-bottom: 18px;
+  }
+  .credit { padding: 8px 28px; }
+  .credit .name {
+    font-size: 20px; font-weight: 600; line-height: 1.2; color: #fff;
+  }
+  .credit .role {
+    font-size: 14px; font-weight: 500; line-height: 1.3;
+    color: var(--amber); margin-top: 4px;
+  }
+  .credit .note {
+    font-size: 13px; font-style: italic; line-height: 1.3;
+    color: rgba(255,255,255,.45); margin-top: 4px;
+  }
+  .finale .name {
+    font-size: 30px; font-weight: 700; color: var(--amber);
+  }
+  .finale .version {
+    font-size: 14px; color: rgba(255,255,255,.7); margin-top: 10px;
+  }
+  .finale .small {
+    font-size: 13px; color: rgba(255,255,255,.45); margin-top: 6px;
+  }
+  .finale .year {
+    font-size: 12px; color: rgba(255,255,255,.35); margin-top: 8px;
+  }
+  .hint {
+    position: absolute; left: 0; right: 0; bottom: 28px;
+    display: flex; justify-content: center;
+    pointer-events: none;
+    opacity: 0; transition: opacity .2s;
+  }
+  .hint.show { opacity: 1; }
+  .hint span {
+    font-size: 12px; color: rgba(255,255,255,.75);
+    background: rgba(255,255,255,.10);
+    border: 1px solid rgba(255,255,255,.15);
+    border-radius: 999px; padding: 8px 16px;
+  }
+  .done {
+    position: absolute; inset: 0;
+    display: none; align-items: center; justify-content: center;
+  }
+  .done.show { display: flex; }
+  .done button {
+    font-family: inherit; font-size: 14px; font-weight: 600;
+    color: var(--amber); background: rgba(0,0,0,.6);
+    border: 1px solid rgba(255,159,0,.6);
+    border-radius: 999px; padding: 14px 24px;
+    cursor: pointer;
+  }
+  .panel {
+    width: 300px; flex: 0 0 auto;
+    background: #232830; border: 1px solid #333a44; border-radius: 20px;
+    padding: 22px;
+  }
+  .panel h1 { font-size: 18px; margin: 0 0 6px; }
+  .panel p { font-size: 13px; color: #aab3bf; line-height: 1.45; margin: 0 0 18px; }
+  .speed-row { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+  .speed-row b { font-size: 24px; color: var(--amber); }
+  .speed-row span { font-size: 13px; color: #aab3bf; }
+  input[type=range] { width: 100%; accent-color: var(--amber); }
+  .presets { display: flex; gap: 8px; margin: 12px 0 18px; }
+  .presets button {
+    flex: 1; font-family: inherit; font-size: 13px; font-weight: 600;
+    color: #e9ecef; background: #2d343e; border: 1px solid #3a424e;
+    border-radius: 10px; padding: 8px 0; cursor: pointer;
+  }
+  .presets button.active { border-color: var(--amber); color: var(--amber); }
+  .btns { display: flex; gap: 8px; }
+  .btns button {
+    flex: 1; font-family: inherit; font-size: 14px; font-weight: 600;
+    padding: 10px 0; border-radius: 12px; cursor: pointer;
+    background: #2d343e; color: #e9ecef; border: 1px solid #3a424e;
+  }
+  .btns button.primary { background: rgba(255,159,0,.16); border-color: rgba(255,159,0,.55); color: var(--amber); }
+  .meta { font-size: 12px; color: #8f99a6; line-height: 1.5; margin-top: 18px; }
+  .meta b { color: #cfd6de; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="phone" id="phone" title="Тап — пауза/продолжить">
+    <div class="roll" id="roll">
+      <div class="content" id="content">
+        <img class="logo" src="../../assets/branding/logo_glyph.png" alt="vrmChat">
+        <div class="app-name">vrmChat</div>
+        <div class="tag">КИНО ОТ VRMCHAT</div>
+
+        <div class="section">
+          <div class="section-title">В ГЛАВНЫХ РОЛЯХ</div>
+          <div class="credit"><div class="name">Стас</div><div class="role">Старший специалист по скриншотам</div></div>
+          <div class="credit"><div class="name">Стас</div><div class="role">Специалист по вопросам «а что это такое и что это значит?»</div></div>
+          <div class="credit"><div class="name">Лира</div><div class="role">Мастер по «посмотри-чё-там-получилось»</div></div>
+          <div class="credit"><div class="name">Лира</div><div class="role">AI-ассистент, специалист по «щас поправлю»</div></div>
+          <div class="credit"><div class="name">Лира</div><div class="role">Главный инженер по стеклу и невидимым уголкам</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">СЦЕНАРИЙ</div>
+          <div class="credit"><div class="name">Стас</div><div class="role">идея, сюжет, режиссура</div></div>
+          <div class="credit"><div class="name">Лира</div><div class="role">диалоги с компилятором и сцены «а давай ещё вот так»</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">ПРОДЮСЕРЫ</div>
+          <div class="credit"><div class="name">Стас</div><div class="role">принимает решения и говорит «го»</div></div>
+          <div class="credit"><div class="name">Лира</div><div class="role">«ну я попробую»</div></div>
+          <div class="credit"><div class="name">Gradle-демон</div><div class="role">сборка со второй попытки</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">В РОЛЯХ ВТОРОГО ПЛАНА</div>
+          <div class="credit"><div class="name">Xiaomi HyperOS</div><div class="role">круглые маски иконок</div></div>
+          <div class="credit"><div class="name">Wi‑Fi-отладка</div><div class="role">драматический выход и внезапное исчезновение</div></div>
+          <div class="credit"><div class="name">uCrop</div><div class="role">кроп фона с «ОК»</div></div>
+          <div class="credit"><div class="name">FEEDBACK.md</div><div class="role">эпизодическая роль (снят с производства)</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">ХУДОЖНИКИ-ПОСТАНОВЩИКИ</div>
+          <div class="credit"><div class="name">Лира</div><div class="role">liquid glass: blur + saturate 1.6 + sheen + rim</div></div>
+          <div class="credit"><div class="name">Стас</div><div class="role">«Вообще огонь!», «Круче», «Супер!»</div></div>
+          <div class="credit"><div class="name">Gemini</div><div class="role">финальный логотип (пока не кончились токены)</div></div>
+          <div class="credit"><div class="name">Янтарный #FF9F00</div><div class="role">главный свет</div></div>
+          <div class="credit"><div class="name">Тёмный #131B22</div><div class="role">главная тьма</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">ДЕКОРАЦИИ И РЕКВИЗИТ</div>
+          <div class="credit"><div class="name">ChatBackground</div><div class="role">5 пресетов и своё фото</div></div>
+          <div class="credit"><div class="name">GlassContainer</div><div class="role">стекло</div></div>
+          <div class="credit"><div class="name">Пузыри</div><div class="role">свои янтарные и чужие серые</div></div>
+          <div class="credit"><div class="name">Обои с луной</div><div class="role">случайный шестой пресет</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">МОНТАЖ</div>
+          <div class="credit"><div class="name">Лира</div><div class="role">«щас поправлю»</div></div>
+          <div class="credit"><div class="name">Стас</div><div class="role">«Стой, стой, стой, это наоборот как надо»</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">ПРИ ПОДДЕРЖКЕ</div>
+          <div class="credit"><div class="name">Firebase Spark</div><div class="role">50 000 чтений в день · 0 ₽ с карты</div><div class="note">Blaze и Cloud Functions в титрах не участвуют</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">ПРИ НЕПОСРЕДСТВЕННОМ УЧАСТИИ</div>
+          <div class="credit"><div class="name">Коррах</div><div class="role">проверка на Realme 6 Pro</div></div>
+          <div class="credit"><div class="name">Тот чувак из Google</div><div class="role">зарезал оплату российских карт, и поэтому мы так экономны</div></div>
+          <div class="credit"><div class="name">Wi‑Fi-отладка</div><div class="role">за то, что всегда возвращается</div></div>
+          <div class="credit"><div class="name">41 тест</div><div class="role">массовка</div></div>
+        </div>
+
+        <div class="section">
+          <div class="section-title">СПАСИБО ЗА ПРОСМОТР</div>
+          <div class="credit finale">
+            <div class="name">vrmChat</div>
+            <div class="version">1.0.33 (build 0033)</div>
+            <div class="small">Сделано на Flutter + Firebase</div>
+            <div class="year">vrmChat — техническое название</div>
+            <div class="year">© 2026 vrmzar</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hint" id="hint"><span>Пауза · коснитесь, чтобы продолжить</span></div>
+    <div class="done" id="done"><button id="restart">↻ Смотреть заново</button></div>
+  </div>
+
+  <div class="panel">
+    <h1>Стенд титров</h1>
+    <p>Скорость прокрутки как в приложении (<b>14 px/с</b> сейчас). Крути ползунок, смотри, как читается, — выбери темп, а я перенесу цифру во Flutter.</p>
+    <div class="speed-row"><b id="speedVal">14</b><span>px/сек</span></div>
+    <input type="range" id="speed" min="12" max="70" step="1" value="14">
+    <div class="presets">
+      <button data-v="12">12</button><button data-v="14" class="active">14</button><button data-v="20">20</button>
+      <button data-v="26">26</button>
+      <button data-v="32">32</button>
+      <button data-v="40">40</button>
+      <button data-v="50">50</button>
+    </div>
+    <div class="btns">
+      <button class="primary" id="playPause">Пауза</button>
+      <button id="restart2">Заново</button>
+    </div>
+    <div class="meta">
+      Полная прокрутка: <b id="totalTime">—</b><br>
+      Тап по телефону — пауза/продолжить.<br>
+      Скорость меняется на лету.
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const phone = document.getElementById('phone');
+  const content = document.getElementById('content');
+  const hint = document.getElementById('hint');
+  const done = document.getElementById('done');
+  const speedInput = document.getElementById('speed');
+  const speedVal = document.getElementById('speedVal');
+  const playPauseBtn = document.getElementById('playPause');
+  const totalTime = document.getElementById('totalTime');
+  const presetBtns = Array.from(document.querySelectorAll('.presets button'));
+
+  let speed = 14;
+  let pos = 0;
+  let playing = true;
+  let finished = false;
+  let lastTs = null;
+
+  function maxScroll() {
+    // контент со своим padding-top (30% высоты) и padding-bottom (75%)
+    return content.scrollHeight;
+  }
+
+  function updateTime() {
+    const sec = Math.round(maxScroll() / speed);
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    totalTime.textContent = m > 0 ? `${m} мин ${s} с` : `${s} с`;
+  }
+
+  function applyTransform() {
+    content.style.transform = `translateY(${-pos}px)`;
+  }
+
+  function reset() {
+    pos = 0;
+    finished = false;
+    playing = true;
+    lastTs = null;
+    done.classList.remove('show');
+    hint.classList.remove('show');
+    playPauseBtn.textContent = 'Пауза';
+    applyTransform();
+    updateTime();
+  }
+
+  function tick(ts) {
+    if (lastTs === null) lastTs = ts;
+    const dt = Math.min((ts - lastTs) / 1000, 0.1);
+    lastTs = ts;
+    if (playing && !finished) {
+      pos += speed * dt;
+      const max = maxScroll();
+      if (pos >= max) {
+        pos = max;
+        finished = true;
+        playing = false;
+        done.classList.add('show');
+        hint.classList.remove('show');
+        playPauseBtn.textContent = 'Продолжить';
+      }
+      applyTransform();
+    }
+    requestAnimationFrame(tick);
+  }
+
+  function togglePause() {
+    if (finished) return;
+    playing = !playing;
+    lastTs = null;
+    hint.classList.toggle('show', !playing);
+    playPauseBtn.textContent = playing ? 'Пауза' : 'Продолжить';
+  }
+
+  function setSpeed(v) {
+    speed = Number(v);
+    speedVal.textContent = speed;
+    speedInput.value = speed;
+    presetBtns.forEach(b => b.classList.toggle('active', Number(b.dataset.v) === speed));
+    updateTime();
+  }
+
+  speedInput.addEventListener('input', e => setSpeed(e.target.value));
+  presetBtns.forEach(b => b.addEventListener('click', () => setSpeed(b.dataset.v)));
+  phone.addEventListener('click', togglePause);
+  playPauseBtn.addEventListener('click', togglePause);
+  document.getElementById('restart').addEventListener('click', e => { e.stopPropagation(); reset(); });
+  document.getElementById('restart2').addEventListener('click', reset);
+  window.addEventListener('resize', updateTime);
+
+  reset();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
