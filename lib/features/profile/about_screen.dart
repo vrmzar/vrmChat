@@ -76,7 +76,7 @@ class AboutScreen extends StatelessWidget {
                     const _AuthorCard(
                       name: 'OpenCode AI',
                       handle: 'DeepSeek V4.1 Flash',
-                      role: 'код, визуал, документация',
+                      role: 'AI-ассистент · специалист по «щас поправлю»',
                     ),
                     const SizedBox(height: 32),
                     Text(
