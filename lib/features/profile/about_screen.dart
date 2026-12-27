@@ -13,7 +13,7 @@ class AboutScreen extends StatefulWidget {
 class _AboutScreenState extends State<AboutScreen>
     with SingleTickerProviderStateMixin {
   static const _amber = Color(0xFFFF9F00);
-  static const _scrollSpeed = 32.0; // пикселей в секунду
+  static const _scrollSpeed = 14.0; // пикселей в секунду
 
   late final AnimationController _controller;
   final ScrollController _scroll = ScrollController();
