@@ -276,3 +276,6 @@ users/{uid}/tokens/{token}:           fcmToken, updatedAt   — этап 4 (ес
 
 - [x] **Фикс-партия по FEEDBACK (1.0.23+26, HEAD 5428423):** liquid-glass (blur+saturate+sheen+rim), оранжевый seed, «Контакты» = список + поиск, без разделителей, тени аватаров, рамка поля ввода, подпись в «Теме» убрана. FEEDBACK.md: пункты 1–6 fixed.
 
+
+- [x] **Новая иконка из финального лого (1.0.25+28, HEAD 272a15a):** ssets/branding/logo_final.jpg (стеклянная V + кольцо-пузырь, Gemini) → mipmap PNG 48..192 (legacy) + adaptive foreground drawable-xxxhdpi/ic_launcher_foreground_img.png (feathered-кроп) на фоне #141B21. Старый векторный foreground удалён.
+
