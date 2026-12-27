@@ -756,49 +756,47 @@ class _Composer extends StatelessWidget {
               author: replyAuthor ?? '',
               onCancel: onCancelReply,
             ),
-          SizedBox(
-            height: 48,
-            child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: TextField(
-              controller: controller,
-              focusNode: focusNode,
-              minLines: 1,
-              maxLines: 5,
-              maxLength: ChatRules.maxMessageLength,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                hintText: 'Сообщение…',
-                counterText: '',
-                filled: true,
-                fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.55),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide.none,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  focusNode: focusNode,
+                  minLines: 1,
+                  maxLines: 6,
+                  maxLength: ChatRules.maxMessageLength,
+                  keyboardType: TextInputType.multiline,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: 'Сообщение…',
+                    counterText: '',
+                    filled: true,
+                    fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.55),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          IconButton.filled(
-            onPressed: onSend,
-            tooltip: 'Отправить',
-            style: IconButton.styleFrom(
-              backgroundColor: ownBg,
-              foregroundColor: ownFg,
-              fixedSize: const Size(48, 48),
-              padding: EdgeInsets.zero,
-            ),
-            icon: const Icon(Icons.send_rounded),
-          ),
-        ],
-      ),
+              const SizedBox(width: 6),
+              IconButton.filled(
+                onPressed: onSend,
+                tooltip: 'Отправить',
+                style: IconButton.styleFrom(
+                  backgroundColor: ownBg,
+                  foregroundColor: ownFg,
+                  fixedSize: const Size(48, 48),
+                  padding: EdgeInsets.zero,
+                ),
+                icon: const Icon(Icons.send_rounded),
+              ),
+            ],
           ),
         ],
       ),
