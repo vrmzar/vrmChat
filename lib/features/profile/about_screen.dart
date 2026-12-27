@@ -13,7 +13,7 @@ class AboutScreen extends StatefulWidget {
 class _AboutScreenState extends State<AboutScreen>
     with SingleTickerProviderStateMixin {
   static const _amber = Color(0xFFFF9F00);
-  static const _scrollSpeed = 50.0; // пикселей в секунду
+  static const _scrollSpeed = 32.0; // пикселей в секунду
 
   late final AnimationController _controller;
   final ScrollController _scroll = ScrollController();
@@ -430,9 +430,17 @@ class _Finale extends StatelessWidget {
             fontSize: 13,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text(
-          '© 2026 vrmChat',
+          'vrmChat — техническое название',
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.35),
+            fontSize: 12,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          '© 2026 vrmzar',
           style: TextStyle(
             color: Colors.white.withValues(alpha: 0.35),
             fontSize: 12,

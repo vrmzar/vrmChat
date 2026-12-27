@@ -114,7 +114,7 @@ class ProfileScreen extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '© 2026 vrmChat',
+                    '© 2026 vrmzar',
                     style: theme.textTheme.labelSmall?.copyWith(
                       color: colors.onSurfaceVariant.withValues(alpha: 0.7),
                       fontSize: 10,
