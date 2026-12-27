@@ -1,0 +1,7 @@
+vrmChat 0.1.3 (build 0042)
+
+- Swipe right on a message to reply (icon, haptic)
+- Message menu: Reply, Copy, Delete (confirm in groups)
+- Failed messages stay in chat: tap to retry
+- Colored avatars in chat list, 'You:' prefix in groups
+- Multiline composer (from 0.1.2)
