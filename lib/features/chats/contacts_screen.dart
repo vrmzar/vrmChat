@@ -28,6 +28,11 @@ class ContactsScreen extends ConsumerWidget {
           backgroundColor: Colors.transparent,
           actions: [
             IconButton(
+              tooltip: 'Новая группа',
+              icon: const Icon(Icons.group_add_outlined),
+              onPressed: () => context.push('/new-group'),
+            ),
+            IconButton(
               tooltip: 'Найти по @username',
               icon: const Icon(Icons.person_add_alt_1_outlined),
               onPressed: () => context.push('/new-chat'),
@@ -47,7 +52,8 @@ class ContactsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          data: (chats) {
+          data: (allChats) {
+            final chats = allChats.where((c) => c.isDm).toList();
             if (chats.isEmpty) {
               return Center(
                 child: Padding(

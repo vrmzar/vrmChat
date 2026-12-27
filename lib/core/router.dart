@@ -11,7 +11,10 @@ import '../features/auth/create_key_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/welcome_screen.dart';
 import '../features/chat/chat_screen.dart';
+import '../features/chats/add_group_member_screen.dart';
+import '../features/chats/group_info_screen.dart';
 import '../features/chats/new_chat_screen.dart';
+import '../features/chats/new_group_screen.dart';
 import '../features/settings/appearance_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/profile/about_screen.dart';
@@ -63,9 +66,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               location == '/settings/appearance' ||
               location == '/profile' ||
               location == '/new-chat' ||
+              location == '/new-group' ||
               location == '/profile-edit' ||
               location == '/about' ||
-              location.startsWith('/chat/');
+              location.startsWith('/chat/') ||
+              location.startsWith('/group/');
           return allowed ? null : '/chats';
       }
     },
@@ -106,6 +111,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/new-chat',
         builder: (context, state) => const NewChatScreen(),
+      ),
+      GoRoute(
+        path: '/new-group',
+        builder: (context, state) => const NewGroupScreen(),
+      ),
+      GoRoute(
+        path: '/group/:chatId',
+        builder: (context, state) =>
+            GroupInfoScreen(chatId: state.pathParameters['chatId']!),
+      ),
+      GoRoute(
+        path: '/group/:chatId/add-member',
+        builder: (context, state) =>
+            AddGroupMemberScreen(chatId: state.pathParameters['chatId']!),
       ),
       GoRoute(
         path: '/profile-edit',

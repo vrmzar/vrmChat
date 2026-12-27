@@ -1,6 +1,7 @@
 import 'dart:collection';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/chat/chat_rules.dart';
@@ -242,10 +243,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final myUid = ref.watch(authRepositoryProvider).currentUser?.uid;
     final chat = ref.watch(chatProvider(widget.chatId)).value;
+    final isGroup = chat?.isGroup ?? false;
     final otherUid =
         (chat == null || myUid == null) ? null : chat.otherMemberId(myUid);
     final other =
-        otherUid == null ? null : ref.watch(profileProvider(otherUid)).value;
+        (isGroup || otherUid == null)
+            ? null
+            : ref.watch(profileProvider(otherUid)).value;
     final messagesAsync = ref.watch(messagesProvider(widget.chatId));
 
     final live = messagesAsync.value ?? const <Message>[];
@@ -253,6 +257,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     for (final message in live) {
       _known[message.id] = message;
       liveIds.add(message.id);
+    }
+
+    // Имена отправителей для группового чата (для подписей и цитат).
+    final senderNames = <String, String>{};
+    if (isGroup) {
+      final senderIds = <String>{
+        for (final m in _known.values)
+          if (m.senderId.isNotEmpty && m.senderId != myUid) m.senderId,
+      };
+      for (final id in senderIds) {
+        final profile = ref.watch(profileProvider(id)).value;
+        senderNames[id] = profile?.displayName ?? 'Участник';
+      }
+    }
+    String? authorOf(Message? message) {
+      if (message == null) return null;
+      if (message.senderId == myUid) return 'Вы';
+      if (isGroup) return senderNames[message.senderId] ?? 'Участник';
+      return other?.displayName ?? 'Собеседник';
     }
     final dropped = _liveIds.difference(liveIds);
     _liveIds
@@ -279,7 +302,32 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        title: other == null
+        title: chat != null && isGroup
+            ? InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => context.push('/group/${chat.id}'),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        chat.groupTitle.isEmpty ? 'Группа' : chat.groupTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        ChatRules.membersLabel(chat.memberIds.length),
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            : other == null
             ? const Text('Чат')
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -393,14 +441,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           _MessageBubble(
                             message: message,
                             isMine: message.senderId == myUid,
+                            senderName: isGroup && message.senderId != myUid
+                                ? (senderNames[message.senderId] ?? 'Участник')
+                                : null,
                             replyTo: message.replyToId == null
                                 ? null
                                 : _known[message.replyToId],
                             replyAuthor: message.replyToId == null
                                 ? null
-                                : (_known[message.replyToId]?.senderId == myUid
-                                    ? 'Вы'
-                                    : (other?.displayName ?? 'Собеседник')),
+                                : authorOf(_known[message.replyToId]),
                             onLongPress: () => _showMessageActions(message),
                           ),
                         ],
@@ -508,13 +557,40 @@ class _MessageBubble extends StatelessWidget {
     required this.replyTo,
     required this.replyAuthor,
     required this.onLongPress,
+    this.senderName,
   });
 
   final Message message;
   final bool isMine;
+  final String? senderName;
   final Message? replyTo;
   final String? replyAuthor;
   final VoidCallback onLongPress;
+
+  static const _senderPaletteDark = <Color>[
+    Color(0xFFFFB74D),
+    Color(0xFF4DD0E1),
+    Color(0xFF81C784),
+    Color(0xFFF06292),
+    Color(0xFFBA68C8),
+    Color(0xFF64B5F6),
+    Color(0xFFFFD54F),
+  ];
+  static const _senderPaletteLight = <Color>[
+    Color(0xFFE65100),
+    Color(0xFF00695C),
+    Color(0xFF1565C0),
+    Color(0xFFAD1457),
+    Color(0xFF6A1B9A),
+    Color(0xFF2E7D32),
+    Color(0xFF8D6E63),
+  ];
+
+  Color _senderColor(bool dark) {
+    final palette = dark ? _senderPaletteDark : _senderPaletteLight;
+    final hash = message.senderId.codeUnits.fold<int>(0, (a, b) => a + b);
+    return palette[hash % palette.length];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -555,6 +631,21 @@ class _MessageBubble extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (senderName != null && !isMine) ...[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 3),
+                  child: Text(
+                    senderName!,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: _senderColor(dark),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
             if (message.replyToId != null) ...[
               Container(
                 margin: const EdgeInsets.only(bottom: 6),

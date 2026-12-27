@@ -11,6 +11,7 @@ class Chat {
     required this.id,
     required this.type,
     required this.memberIds,
+    this.title,
     this.createdBy,
     this.createdAt,
     this.updatedAt,
@@ -22,6 +23,7 @@ class Chat {
   final String id;
   final String type;
   final List<String> memberIds;
+  final String? title;
   final String? createdBy;
   final DateTime? createdAt;
   final DateTime? updatedAt;
@@ -30,6 +32,10 @@ class Chat {
   final DateTime? lastMessageSentAt;
 
   bool get isDm => type == ChatRules.dmType;
+  bool get isGroup => type == ChatRules.groupType;
+
+  /// Название группы (для личного чата — пустая строка).
+  String get groupTitle => (title ?? '').trim();
 
   /// Uid собеседника в личном чате.
   String otherMemberId(String myUid) {
@@ -51,6 +57,7 @@ class Chat {
       memberIds: ((data['memberIds'] as List?) ?? const [])
           .whereType<String>()
           .toList(growable: false),
+      title: data['title'] as String?,
       createdBy: data['createdBy'] as String?,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
@@ -214,6 +221,141 @@ class ChatRepository {
     }
 
     return chatId;
+  }
+
+  /// Создаёт групповой чат. Создатель ([myUid]) — единственный админ.
+  Future<String> createGroup({
+    required String myUid,
+    required String title,
+    required List<String> memberIds,
+  }) async {
+    final normalizedTitle = ChatRules.normalizeGroupTitle(title);
+    final titleError = ChatRules.validateGroupTitle(normalizedTitle);
+    if (titleError != null) {
+      throw ChatException(titleError);
+    }
+    final members = <String>{myUid, ...memberIds}.toList()..sort();
+    if (members.length < 2) {
+      throw const ChatException('Выберите хотя бы одного участника.');
+    }
+    if (members.length > ChatRules.maxGroupMembers) {
+      throw const ChatException(
+        'В группе может быть не больше ${ChatRules.maxGroupMembers} участников.',
+      );
+    }
+
+    final chatRef = _firestore.collection('chats').doc();
+    try {
+      final now = FieldValue.serverTimestamp();
+      await chatRef.set(<String, dynamic>{
+        'type': ChatRules.groupType,
+        'title': normalizedTitle,
+        'memberIds': members,
+        'createdBy': myUid,
+        'createdAt': now,
+        'updatedAt': now,
+      });
+    } on FirebaseException catch (e) {
+      throw ChatException(_chatErrorMessage(e, 'Не удалось создать группу. Попробуйте ещё раз.'));
+    }
+    return chatRef.id;
+  }
+
+  /// Переименовать группу (только создатель-админ).
+  Future<void> updateGroupTitle({
+    required String chatId,
+    required String title,
+  }) async {
+    final normalizedTitle = ChatRules.normalizeGroupTitle(title);
+    final titleError = ChatRules.validateGroupTitle(normalizedTitle);
+    if (titleError != null) {
+      throw ChatException(titleError);
+    }
+    try {
+      await _firestore.collection('chats').doc(chatId).update(<String, dynamic>{
+        'title': normalizedTitle,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      throw ChatException(_chatErrorMessage(e, 'Не удалось переименовать группу.'));
+    }
+  }
+
+  /// Добавить участника в группу (только создатель-админ).
+  Future<void> addGroupMember({
+    required String chatId,
+    required String memberUid,
+  }) async {
+    try {
+      await _firestore.collection('chats').doc(chatId).update(<String, dynamic>{
+        'memberIds': FieldValue.arrayUnion(<String>[memberUid]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      throw ChatException(_chatErrorMessage(e, 'Не удалось добавить участника.'));
+    }
+  }
+
+  /// Удалить участника из группы (только создатель-админ).
+  Future<void> removeGroupMember({
+    required String chatId,
+    required String memberUid,
+  }) async {
+    try {
+      await _firestore.collection('chats').doc(chatId).update(<String, dynamic>{
+        'memberIds': FieldValue.arrayRemove(<String>[memberUid]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      throw ChatException(_chatErrorMessage(e, 'Не удалось удалить участника.'));
+    }
+  }
+
+  /// Выйти из группы (не создатель).
+  Future<void> leaveGroup({
+    required String chatId,
+    required String myUid,
+  }) async {
+    try {
+      await _firestore.collection('chats').doc(chatId).update(<String, dynamic>{
+        'memberIds': FieldValue.arrayRemove(<String>[myUid]),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    } on FirebaseException catch (e) {
+      throw ChatException(_chatErrorMessage(e, 'Не удалось выйти из группы.'));
+    }
+  }
+
+  /// Удалить группу целиком (только создатель): сообщения + документ чата.
+  Future<void> deleteGroup(String chatId) async {
+    final chatRef = _firestore.collection('chats').doc(chatId);
+    final messagesRef = chatRef.collection('messages');
+    try {
+      // Чистим сообщения порциями (лимит batch — 500 операций).
+      while (true) {
+        final page = await messagesRef.limit(450).get();
+        if (page.docs.isEmpty) break;
+        final batch = _firestore.batch();
+        for (final doc in page.docs) {
+          batch.delete(doc.reference);
+        }
+        await batch.commit();
+        if (page.docs.length < 450) break;
+      }
+      await chatRef.delete();
+    } on FirebaseException catch (e) {
+      throw ChatException(_chatErrorMessage(e, 'Не удалось удалить группу.'));
+    }
+  }
+
+  String _chatErrorMessage(FirebaseException e, String fallback) {
+    if (e.code == 'permission-denied') {
+      return 'Нет доступа. Проверьте правила Firestore.';
+    }
+    if (e.code == 'unavailable' || e.code == 'deadline-exceeded') {
+      return 'Нет соединения с интернетом. Попробуйте ещё раз.';
+    }
+    return fallback;
   }
 
   /// Поток последних сообщений чата.

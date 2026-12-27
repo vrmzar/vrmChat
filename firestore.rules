@@ -75,21 +75,51 @@ service cloud.firestore {
       // resource == null — транзакция проверяет, существует ли ещё чат (данных нет, только «не существует»)
       allow read: if isSignedIn() && (resource == null || request.auth.uid in resource.data.memberIds);
       allow create: if isSignedIn()
-        && request.resource.data.keys().hasOnly(['type', 'memberIds', 'createdBy', 'createdAt', 'updatedAt', 'lastMessage'])
-        && request.resource.data.type == 'dm'
-        && request.resource.data.memberIds.size() == 2
+        && request.resource.data.keys().hasOnly(['type', 'title', 'memberIds', 'createdBy', 'createdAt', 'updatedAt', 'lastMessage'])
         && request.auth.uid in request.resource.data.memberIds
-        && request.resource.data.memberIds[0] != request.resource.data.memberIds[1]
-        && request.resource.data.createdBy == request.auth.uid;
-      // lastMessage может обновить любой участник (отправка сообщения или удаление последнего):
-      // новый preview обязан быть корректным сообщением от одного из участников.
+        && request.resource.data.createdBy == request.auth.uid
+        && ((request.resource.data.type == 'dm'
+            && request.resource.data.memberIds.size() == 2
+            && request.resource.data.memberIds[0] != request.resource.data.memberIds[1]
+            && !('title' in request.resource.data))
+          || (request.resource.data.type == 'group'
+            && isNonEmptyString(request.resource.data.title, 64)
+            && request.resource.data.memberIds.size() >= 2
+            && request.resource.data.memberIds.size() <= 50));
+      // Участник может:
+      // - обновлять lastMessage/updatedAt (отправка/удаление сообщения);
+      // - админ группы (создатель, он единственный) — переименовать, менять состав;
+      // - участник группы (не создатель) — выйти из группы (удалить только себя).
       allow update: if isSignedIn()
         && request.auth.uid in resource.data.memberIds
-        && request.resource.data.memberIds == resource.data.memberIds
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'updatedAt'])
-        && (!('lastMessage' in request.resource.data)
-          || isValidLastMessage(request.resource.data.lastMessage, resource.data.memberIds));
-      allow delete: if false;
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastMessage', 'updatedAt'])
+            && request.resource.data.memberIds == resource.data.memberIds
+            && (!('lastMessage' in request.resource.data)
+              || isValidLastMessage(request.resource.data.lastMessage, resource.data.memberIds)))
+          || (resource.data.type == 'group'
+            && request.resource.data.type == 'group'
+            && request.resource.data.createdBy == resource.data.createdBy
+            && request.resource.data.createdAt == resource.data.createdAt
+            && resource.data.createdBy == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'memberIds', 'updatedAt'])
+            && isNonEmptyString(request.resource.data.title, 64)
+            && request.auth.uid in request.resource.data.memberIds
+            && request.resource.data.memberIds.size() >= 2
+            && request.resource.data.memberIds.size() <= 50)
+          || (resource.data.type == 'group'
+            && request.resource.data.type == 'group'
+            && request.resource.data.createdBy == resource.data.createdBy
+            && request.resource.data.createdAt == resource.data.createdAt
+            && resource.data.createdBy != request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'updatedAt'])
+            && resource.data.memberIds.size() >= 2
+            && request.resource.data.memberIds.size() >= 1
+            && !(request.auth.uid in request.resource.data.memberIds)
+            && resource.data.memberIds.removeAll([request.auth.uid]) == request.resource.data.memberIds));
+      // Удалить группу может только создатель (единственный админ); личные чаты не удаляются.
+      allow delete: if isSignedIn()
+        && resource.data.type == 'group'
+        && resource.data.createdBy == request.auth.uid;
 
       match /messages/{messageId} {
         allow read: if isSignedIn() && request.auth.uid in chatDoc(chatId).memberIds;
@@ -103,8 +133,12 @@ service cloud.firestore {
           && (!('replyToId' in request.resource.data) || request.resource.data.replyToId is string);
         // Редактирование сообщений в MVP не поддерживается.
         allow update: if false;
-        // Автор может удалить своё сообщение.
-        allow delete: if isSignedIn() && resource.data.senderId == request.auth.uid;
+        // Автор может удалить своё сообщение; создатель группы может чистить
+        // сообщения при удалении группы.
+        allow delete: if isSignedIn()
+          && (resource.data.senderId == request.auth.uid
+            || (chatDoc(chatId).type == 'group'
+              && chatDoc(chatId).createdBy == request.auth.uid));
       }
     }
 

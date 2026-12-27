@@ -99,4 +99,24 @@ void main() {
       );
     });
   });
+
+  group('ChatRules: группы', () {
+    test('название нормализуется и проверяется', () {
+      expect(ChatRules.normalizeGroupTitle('  Наша\n  банда  '), 'Наша банда');
+      expect(ChatRules.validateGroupTitle('Наша банда'), isNull);
+      expect(ChatRules.validateGroupTitle('   '), isNotNull);
+      expect(ChatRules.validateGroupTitle('а' * 64), isNull);
+      expect(ChatRules.validateGroupTitle('а' * 65), isNotNull);
+    });
+
+    test('подпись количества участников', () {
+      expect(ChatRules.membersLabel(1), '1 участник');
+      expect(ChatRules.membersLabel(2), '2 участника');
+      expect(ChatRules.membersLabel(4), '4 участника');
+      expect(ChatRules.membersLabel(5), '5 участников');
+      expect(ChatRules.membersLabel(11), '11 участников');
+      expect(ChatRules.membersLabel(21), '21 участник');
+      expect(ChatRules.membersLabel(22), '22 участника');
+    });
+  });
 }

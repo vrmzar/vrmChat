@@ -138,8 +138,9 @@ class _ChatTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
 
+    final isGroup = chat.isGroup;
     final otherUid = chat.otherMemberId(myUid);
-    final other = ref.watch(profileProvider(otherUid)).value;
+    final other = isGroup ? null : ref.watch(profileProvider(otherUid)).value;
     final meta = ref.watch(chatMetaProvider((uid: myUid, chatId: chat.id))).value;
 
     final unread = ChatRules.hasUnread(
@@ -149,9 +150,21 @@ class _ChatTile extends ConsumerWidget {
       lastReadAt: meta?.lastReadAt,
     );
 
-    final title = other?.displayName ?? '…';
+    final title = isGroup
+        ? (chat.groupTitle.isEmpty ? 'Группа' : chat.groupTitle)
+        : (other?.displayName ?? '…');
     final hasMessages = chat.lastMessageText != null;
-    final subtitle = hasMessages ? chat.lastMessageText! : 'Нет сообщений';
+    var subtitle = hasMessages ? chat.lastMessageText! : 'Нет сообщений';
+    if (isGroup &&
+        hasMessages &&
+        chat.lastMessageSenderId != null &&
+        chat.lastMessageSenderId != myUid) {
+      final sender =
+          ref.watch(profileProvider(chat.lastMessageSenderId!)).value;
+      if (sender != null) {
+        subtitle = '${sender.displayName}: $subtitle';
+      }
+    }
 
     return ListTile(
       onTap: () => context.push('/chat/${chat.id}'),
@@ -171,10 +184,12 @@ class _ChatTile extends ConsumerWidget {
         ),
         child: CircleAvatar(
           radius: 24,
-          child: Text(
-            _initial(title),
-            style: theme.textTheme.titleMedium,
-          ),
+          child: isGroup
+              ? const Icon(Icons.group, size: 26)
+              : Text(
+                  _initial(title),
+                  style: theme.textTheme.titleMedium,
+                ),
         ),
       ),
       title: Text(
