@@ -1,0 +1,21 @@
+vrmChat is a personal messenger we build ourselves — for ourselves, friends, and anyone tired of other people's rules, bloated clients, and ads. Android, Flutter, Firebase Spark, no Google Play.
+
+Sign in without email or phone — with three words. Pick three words (letters only, 6–30 characters each, all different) — that's your only key. Case and ё/е do not matter. There is no password recovery: keep your phrase safe!
+
+Features:
+• real-time 1-on-1 chats;
+• groups: title, members, creator-admin (rename, add/remove members, delete group), members can leave; sender names are shown in group chats;
+• replies with quotes, deleting your own messages, date separators, history pagination;
+• unread indicators, finding people by @username;
+• profile: name, @username, status;
+• appearance: system/light/dark theme; 5 backgrounds and your own photo with cropping;
+• liquid-glass bottom bar and composer, amber translucent bubbles, glyph app icon;
+• a «Хули?» screen with rolling movie credits (Russian).
+
+Important:
+• three words are the only key to your account — no recovery;
+• no server-side login rate limit — choose a strong phrase;
+• Google/Firebase servers must be reachable — Wi-Fi or VPN helps in some networks;
+• Spark plan: no push notifications or attachments yet.
+
+Requires Android 7.0+. Release-signed APK, updates install over the old version. Source code on GitHub (GPL-3.0).

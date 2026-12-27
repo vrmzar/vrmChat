@@ -1,0 +1,6 @@
+vrmChat 0.1.1 (build 0040)
+
+• Groups: create from Contacts (title + contacts picker).
+• Group chats show colored sender names; chat list shows "Name: last message".
+• Group info screen (tap the chat header): rename, add/remove members, delete group for everyone (creator-admin), leave group.
+• Firestore rules updated for groups; 45 tests.
