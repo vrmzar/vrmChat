@@ -1,0 +1,5 @@
+vrmChat 0.1.6 (build 0045)
+
+- Push notifications for new messages (FCM + Cloudflare Worker)
+- Tapping a notification opens the chat
+- Group notifications show who wrote

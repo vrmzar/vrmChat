@@ -17,7 +17,7 @@ import '../firebase_options.dart';
 /// вызовы воркера пропускаются (push просто не отправляются).
 const String pushWorkerUrl = String.fromEnvironment(
   'PUSH_WORKER_URL',
-  defaultValue: '',
+  defaultValue: 'https://vrmchat-push.vrmstas.workers.dev',
 );
 
 /// Обработчик фоновых FCM-сообщений. Обязателен для фонового изолята:
