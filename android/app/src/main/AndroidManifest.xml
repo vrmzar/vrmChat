@@ -13,6 +13,11 @@
         <meta-data
             android:name="firebase_messaging_installation_id_enabled"
             android:value="true" />
+        <!-- Канал для push от FCM: создаётся в MainActivity с важностью HIGH,
+             чтобы уведомления всплывали баннером сверху экрана. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="vrmchat_messages" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
