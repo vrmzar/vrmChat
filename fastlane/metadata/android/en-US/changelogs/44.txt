@@ -1,0 +1,5 @@
+vrmChat 0.1.5 (build 0044)
+
+- Haptic feedback: swipe-reply, send, long-press, filters
+- Edge-swipe back gesture works again (Android 16)
+- Pending message shows a spinning clock; failed shows a red icon and Retry

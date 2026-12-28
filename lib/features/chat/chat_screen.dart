@@ -783,11 +783,12 @@ class _MessageBubbleState extends State<_MessageBubble>
         : colors.onSurface;
     final failed = message.isFailed;
     final pending = message.isPending || message.sentAt == null;
-    final metaText = failed
-        ? 'не отправлено · повторить'
-        : pending
-            ? 'отправляется…'
-            : formatChatTime(message.sentAt);
+    final errorColor =
+        dark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E);
+    final metaStyle = theme.textTheme.bodySmall?.copyWith(
+      color: foreground.withValues(alpha: 0.65),
+      fontSize: 11,
+    );
 
     final bubble = Container(
       margin: EdgeInsets.only(top: widget.grouped ? 1 : 3, bottom: 3),
@@ -863,16 +864,32 @@ class _MessageBubbleState extends State<_MessageBubble>
             style: theme.textTheme.bodyLarge?.copyWith(color: foreground),
           ),
           const SizedBox(height: 2),
-          Text(
-            metaText,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: failed
-                  ? (dark ? const Color(0xFFFF8A80) : const Color(0xFFB3261E))
-                  : foreground.withValues(alpha: 0.65),
-              fontSize: 11,
-              fontWeight: failed ? FontWeight.w600 : null,
-            ),
-          ),
+          if (failed)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.error_rounded, size: 13, color: errorColor),
+                const SizedBox(width: 3),
+                Text(
+                  'не отправлено · повторить',
+                  style: metaStyle?.copyWith(
+                    color: errorColor,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            )
+          else if (pending)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _SpinningClock(color: foreground.withValues(alpha: 0.65)),
+                const SizedBox(width: 4),
+                Text('отправляется…', style: metaStyle),
+              ],
+            )
+          else
+            Text(formatChatTime(message.sentAt), style: metaStyle),
         ],
       ),
     );
@@ -1099,6 +1116,39 @@ class _ReplyPreview extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Крутящиеся часики у сообщения, которое ещё не подтверждено сервером
+/// (например, ждёт сети) — как в Telegram.
+class _SpinningClock extends StatefulWidget {
+  const _SpinningClock({required this.color});
+
+  final Color color;
+
+  @override
+  State<_SpinningClock> createState() => _SpinningClockState();
+}
+
+class _SpinningClockState extends State<_SpinningClock>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RotationTransition(
+      turns: _controller,
+      child: Icon(Icons.access_time_rounded, size: 13, color: widget.color),
     );
   }
 }
