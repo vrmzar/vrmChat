@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/services.dart';
@@ -12,6 +13,7 @@ import '../../data/auth_repository.dart';
 import '../../data/chat_repository.dart';
 import '../../data/draft_store.dart';
 import '../../data/profile_repository.dart';
+import '../../data/push_service.dart';
 import 'chat_background.dart';
 
 /// Экран чата: сообщения в реальном времени, подгрузка старых при прокрутке
@@ -307,6 +309,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           isFailed: true,
         );
       });
+    } else {
+      // Сообщение ушло на сервер — просим воркер разослать push остальным.
+      unawaited(PushService.instance.notifyNewMessage(widget.chatId));
     }
   }
 

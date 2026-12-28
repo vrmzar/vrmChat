@@ -2,11 +2,17 @@
     <!-- Вибрация (свайп-ответ, отправка, долгое нажатие): без разрешения
          HapticFeedback на части прошивок (HyperOS/MIUI) молчит. -->
     <uses-permission android:name="android.permission.VIBRATE"/>
+    <!-- Уведомления (Android 13+): без разрешения push не показываются. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:enableOnBackInvokedCallback="true"
         android:label="vrmChat"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- firebase_messaging 17+: разрешаем регистрацию по FID (onRegistered). -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

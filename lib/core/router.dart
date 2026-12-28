@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/auth_repository.dart';
 import '../data/profile_repository.dart';
+import 'push_navigation.dart';
 import '../features/auth/create_key_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/welcome_screen.dart';
@@ -45,7 +46,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   );
   ref.onDispose(notifier.dispose);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: '/',
     refreshListenable: notifier,
     redirect: (context, state) {
@@ -145,6 +146,26 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  // Тап по push-уведомлению: как только пользователь вошёл и профиль
+  // загружен, открываем нужный чат (один раз).
+  void tryOpenPendingChat() {
+    final chatId = PushNavigation.pendingChatId.value;
+    if (chatId == null || notifier.status != AppAuthStatus.ready) return;
+    PushNavigation.pendingChatId.value = null;
+    scheduleMicrotask(() {
+      router.go('/chat/$chatId');
+    });
+  }
+
+  PushNavigation.pendingChatId.addListener(tryOpenPendingChat);
+  notifier.addListener(tryOpenPendingChat);
+  ref.onDispose(() {
+    PushNavigation.pendingChatId.removeListener(tryOpenPendingChat);
+    notifier.removeListener(tryOpenPendingChat);
+  });
+
+  return router;
 });
 
 /// Следит за входом (Firebase Auth) и профилем (Firestore) и сообщает GoRouter,

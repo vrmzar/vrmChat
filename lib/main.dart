@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
 import 'data/draft_store.dart';
+import 'data/push_service.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -19,5 +20,6 @@ Future<void> main() async {
     options: DefaultFirebaseOptions.currentPlatform,
   );
   await DraftStore.instance.load();
+  PushService.instance.start();
   runApp(const ProviderScope(child: VrmChatApp()));
 }
