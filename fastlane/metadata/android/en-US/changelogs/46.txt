@@ -1,0 +1,4 @@
+vrmChat 0.1.7 (build 0046)
+
+- Push notifications now show as a heads-up banner
+- Fixed text alignment in incoming group message bubbles
