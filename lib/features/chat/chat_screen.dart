@@ -805,14 +805,15 @@ class _MessageBubbleState extends State<_MessageBubble>
         color: background,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (widget.senderName != null && !isMine) ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
+      // IntrinsicWidth: пузырь обтягивает содержимое (а не растягивается
+      // на всю maxWidth), поэтому имя и текст не съезжают вправо.
+      child: IntrinsicWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (widget.senderName != null && !isMine) ...[
+              Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
                   widget.senderName!,
@@ -822,80 +823,86 @@ class _MessageBubbleState extends State<_MessageBubble>
                   ),
                 ),
               ),
-            ),
-          ],
-          if (message.replyToId != null) ...[
-            Container(
-              margin: const EdgeInsets.only(bottom: 6),
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              decoration: BoxDecoration(
-                color: foreground.withValues(alpha: 0.08),
-                borderRadius: BorderRadius.circular(8),
-                border: Border(
-                  left: BorderSide(
-                    color: foreground.withValues(alpha: 0.5),
-                    width: 3,
-                  ),
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    widget.replyTo == null
-                        ? 'Сообщение недоступно'
-                        : (widget.replyAuthor ?? ''),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: foreground.withValues(alpha: 0.8),
-                      fontWeight: FontWeight.w600,
+            ],
+            if (message.replyToId != null) ...[
+              Container(
+                margin: const EdgeInsets.only(bottom: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                decoration: BoxDecoration(
+                  color: foreground.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border(
+                    left: BorderSide(
+                      color: foreground.withValues(alpha: 0.5),
+                      width: 3,
                     ),
                   ),
-                  if (widget.replyTo != null)
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      widget.replyTo!.text,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
+                      widget.replyTo == null
+                          ? 'Сообщение недоступно'
+                          : (widget.replyAuthor ?? ''),
+                      style: theme.textTheme.labelSmall?.copyWith(
                         color: foreground.withValues(alpha: 0.8),
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                ],
+                    if (widget.replyTo != null)
+                      Text(
+                        widget.replyTo!.text,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: foreground.withValues(alpha: 0.8),
+                        ),
+                      ),
+                  ],
+                ),
               ),
+            ],
+            Text(
+              message.text,
+              style: theme.textTheme.bodyLarge?.copyWith(color: foreground),
+            ),
+            const SizedBox(height: 2),
+            Align(
+              alignment: Alignment.centerRight,
+              child: failed
+                  ? Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.error_rounded,
+                            size: 13, color: errorColor),
+                        const SizedBox(width: 3),
+                        Text(
+                          'не отправлено · повторить',
+                          style: metaStyle?.copyWith(
+                            color: errorColor,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    )
+                  : pending
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            _SpinningClock(
+                                color: foreground.withValues(alpha: 0.65)),
+                            const SizedBox(width: 4),
+                            Text('отправляется…', style: metaStyle),
+                          ],
+                        )
+                      : Text(formatChatTime(message.sentAt),
+                          style: metaStyle),
             ),
           ],
-          Text(
-            message.text,
-            style: theme.textTheme.bodyLarge?.copyWith(color: foreground),
-          ),
-          const SizedBox(height: 2),
-          if (failed)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.error_rounded, size: 13, color: errorColor),
-                const SizedBox(width: 3),
-                Text(
-                  'не отправлено · повторить',
-                  style: metaStyle?.copyWith(
-                    color: errorColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            )
-          else if (pending)
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _SpinningClock(color: foreground.withValues(alpha: 0.65)),
-                const SizedBox(width: 4),
-                Text('отправляется…', style: metaStyle),
-              ],
-            )
-          else
-            Text(formatChatTime(message.sentAt), style: metaStyle),
-        ],
+        ),
       ),
     );
 
