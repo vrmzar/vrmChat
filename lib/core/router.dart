@@ -154,7 +154,11 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (chatId == null || notifier.status != AppAuthStatus.ready) return;
     PushNavigation.pendingChatId.value = null;
     scheduleMicrotask(() {
-      router.go('/chat/$chatId');
+      // Сначала кладём в стек список чатов, потом открываем чат поверх него:
+      // иначе чат становится корневым экраном и «назад»/свайп сворачивает
+      // приложение вместо возврата на список.
+      router.go('/chats');
+      router.push('/chat/$chatId');
     });
   }
 

@@ -1,0 +1,4 @@
+vrmChat 0.1.8 (build 0047)
+
+- Swipe-back from a chat now returns to the chat list, even when opened from a push notification
+- Added a back button to the chat header

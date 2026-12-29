@@ -402,6 +402,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       backgroundColor: Colors.transparent,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        // Явная кнопка «назад»: обычный pop, а если стек пуст (например,
+        // чат открыт глубокой ссылкой/по push) — возвращаемся на список чатов.
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Назад',
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/chats');
+            }
+          },
+        ),
         title: chat != null && isGroup
             ? InkWell(
                 borderRadius: BorderRadius.circular(8),

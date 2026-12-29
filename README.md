@@ -5,7 +5,7 @@
 
 ### ⬇ [Скачать последний APK](https://github.com/vrmzar/vrmChat/releases/latest)
 
-Прямая ссылка: [vrmChat-0.1.7-build0046.apk](https://github.com/vrmzar/vrmChat/releases/download/v0.1.7/vrmChat-0.1.7-build0046.apk) · Страница скачивания с большой кнопкой: **https://vrmzar.github.io/vrmChat/**
+Прямая ссылка: [vrmChat-0.1.8-build0047.apk](https://github.com/vrmzar/vrmChat/releases/download/v0.1.8/vrmChat-0.1.8-build0047.apk) · Страница скачивания с большой кнопкой: **https://vrmzar.github.io/vrmChat/**
 
 Обновлять APK удобно через [Obtainium](https://github.com/ImranR98/Obtainium): добавь в нём ссылку на этот репозиторий (`https://github.com/vrmzar/vrmChat`) — он сам найдёт новые релизы.
 
