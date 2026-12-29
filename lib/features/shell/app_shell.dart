@@ -9,7 +9,7 @@ import '../settings/settings_screen.dart';
 
 /// Оболочка приложения: контент выбранной вкладки + парящая стеклянная
 /// нижняя навигация (Чаты / Контакты / Настройки / Профиль).
-class AppShell extends StatelessWidget {
+class AppShell extends StatefulWidget {
   const AppShell({super.key, required this.tabIndex});
 
   final int tabIndex;
@@ -45,14 +45,24 @@ class AppShell extends StatelessWidget {
   ];
 
   @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  late final PageController _pageController = PageController(
+    initialPage: widget.tabIndex,
+  );
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final tabIndex = widget.tabIndex;
     final colors = Theme.of(context).colorScheme;
-    final body = switch (tabIndex) {
-      0 => const ChatsScreen(),
-      1 => const ContactsScreen(),
-      2 => const SettingsScreen(),
-      _ => const ProfileScreen(),
-    };
 
     return PopScope(
       // На вкладках «Контакты», «Настройки», «Профиль» системная кнопка
@@ -64,7 +74,20 @@ class AppShell extends StatelessWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         extendBody: true,
-        body: body,
+        // Свайп влево/вправо листает вкладки: Чаты ↔ Контакты ↔ Настройки ↔
+        // Профиль (как папки в Telegram).
+        body: PageView(
+          controller: _pageController,
+          onPageChanged: (index) {
+            if (index != tabIndex) context.go(AppShell.tabs[index].path);
+          },
+          children: const [
+            ChatsScreen(),
+            ContactsScreen(),
+            SettingsScreen(),
+            ProfileScreen(),
+          ],
+        ),
         bottomNavigationBar: GlassContainer(
           radius: const BorderRadius.vertical(top: Radius.circular(22)),
           padding: EdgeInsets.zero,
@@ -83,14 +106,16 @@ class AppShell extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
               child: Row(
                 children: [
-                  for (var i = 0; i < tabs.length; i++)
+                  for (var i = 0; i < AppShell.tabs.length; i++)
                     Expanded(
                       child: _NavItem(
-                        icon: i == tabIndex ? tabs[i].activeIcon : tabs[i].icon,
-                        label: tabs[i].label,
+                        icon: i == tabIndex
+                            ? AppShell.tabs[i].activeIcon
+                            : AppShell.tabs[i].icon,
+                        label: AppShell.tabs[i].label,
                         selected: i == tabIndex,
                         accent: colors.primary,
-                        onTap: () => context.go(tabs[i].path),
+                        onTap: () => context.go(AppShell.tabs[i].path),
                       ),
                     ),
                 ],

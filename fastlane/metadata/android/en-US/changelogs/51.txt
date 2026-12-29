@@ -1,0 +1,3 @@
+vrmChat 0.1.12 (build 0051)
+
+- Chat list, Contacts, Settings and Profile tabs can now be swiped left/right, like folders in Telegram
