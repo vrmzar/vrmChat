@@ -108,17 +108,28 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      // Свайп слева направо с этих вкладок возвращает на список чатов
+      // (как системная кнопка «Назад» через PopScope в AppShell).
       GoRoute(
         path: '/contacts',
-        builder: (context, state) => const AppShell(tabIndex: 1),
+        builder: (context, state) => const SwipeBack(
+          fallbackLocation: '/chats',
+          child: AppShell(tabIndex: 1),
+        ),
       ),
       GoRoute(
         path: '/settings',
-        builder: (context, state) => const AppShell(tabIndex: 2),
+        builder: (context, state) => const SwipeBack(
+          fallbackLocation: '/chats',
+          child: AppShell(tabIndex: 2),
+        ),
       ),
       GoRoute(
         path: '/profile',
-        builder: (context, state) => const AppShell(tabIndex: 3),
+        builder: (context, state) => const SwipeBack(
+          fallbackLocation: '/chats',
+          child: AppShell(tabIndex: 3),
+        ),
       ),
       GoRoute(
         path: '/new-chat',

@@ -1,0 +1,3 @@
+vrmChat 0.1.11 (build 0050)
+
+- Swipe-back from the left edge now also works on the Contacts, Settings and Profile tabs — it returns to the chat list
