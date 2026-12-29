@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/auth_repository.dart';
 import '../data/profile_repository.dart';
 import 'push_navigation.dart';
+import 'widgets/swipe_back.dart';
 import '../features/auth/create_key_screen.dart';
 import '../features/auth/login_screen.dart';
 import '../features/auth/welcome_screen.dart';
@@ -101,8 +102,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           // возвращают на список (используется при открытии по push).
           GoRoute(
             path: 'chat/:chatId',
-            builder: (context, state) =>
-                ChatScreen(chatId: state.pathParameters['chatId']!),
+            builder: (context, state) => SwipeBack(
+              child: ChatScreen(chatId: state.pathParameters['chatId']!),
+            ),
           ),
         ],
       ),
@@ -120,35 +122,48 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/new-chat',
-        builder: (context, state) => const NewChatScreen(),
+        builder: (context, state) => const SwipeBack(child: NewChatScreen()),
       ),
       GoRoute(
         path: '/new-group',
-        builder: (context, state) => const NewGroupScreen(),
+        builder: (context, state) => const SwipeBack(child: NewGroupScreen()),
       ),
       GoRoute(
         path: '/group/:chatId',
-        builder: (context, state) =>
-            GroupInfoScreen(chatId: state.pathParameters['chatId']!),
+        builder: (context, state) => SwipeBack(
+          child: GroupInfoScreen(chatId: state.pathParameters['chatId']!),
+        ),
       ),
       GoRoute(
         path: '/group/:chatId/add-member',
-        builder: (context, state) =>
-            AddGroupMemberScreen(chatId: state.pathParameters['chatId']!),
+        builder: (context, state) => SwipeBack(
+          child: AddGroupMemberScreen(chatId: state.pathParameters['chatId']!),
+        ),
       ),
       GoRoute(
         path: '/profile-edit',
-        builder: (context, state) => const ProfileEditScreen(),
+        builder: (context, state) => const SwipeBack(
+          fallbackLocation: '/profile',
+          child: ProfileEditScreen(),
+        ),
       ),
       GoRoute(
         path: '/settings/appearance',
-        builder: (context, state) => const AppearanceScreen(),
+        builder: (context, state) => const SwipeBack(
+          fallbackLocation: '/settings',
+          child: AppearanceScreen(),
+        ),
       ),
-      GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
+      GoRoute(
+        path: '/about',
+        builder: (context, state) =>
+            const SwipeBack(fallbackLocation: '/profile', child: AboutScreen()),
+      ),
       GoRoute(
         path: '/chat/:chatId',
-        builder: (context, state) =>
-            ChatScreen(chatId: state.pathParameters['chatId']!),
+        builder: (context, state) => SwipeBack(
+          child: ChatScreen(chatId: state.pathParameters['chatId']!),
+        ),
       ),
     ],
   );

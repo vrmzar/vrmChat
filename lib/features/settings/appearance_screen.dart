@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/widgets/swipe_back.dart';
 import '../chat/chat_background.dart';
 import 'theme_screen.dart';
 import 'wallpaper_screen.dart';
@@ -29,7 +30,10 @@ class AppearanceScreen extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (context) => const WallpaperScreen(),
+                    builder: (context) => const SwipeBack(
+                      fallbackLocation: '/settings/appearance',
+                      child: WallpaperScreen(),
+                    ),
                   ),
                 ),
               ),
@@ -42,7 +46,10 @@ class AppearanceScreen extends StatelessWidget {
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (context) => const ThemeScreen(),
+                    builder: (context) => const SwipeBack(
+                      fallbackLocation: '/settings/appearance',
+                      child: ThemeScreen(),
+                    ),
                   ),
                 ),
               ),

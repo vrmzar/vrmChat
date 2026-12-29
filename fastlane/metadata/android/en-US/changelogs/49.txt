@@ -1,0 +1,3 @@
+vrmChat 0.1.10 (build 0049)
+
+- Swipe-back from the left edge, like in Telegram: from a chat it returns to the chat list, from Appearance, Group info, profile and other nested screens — to the previous screen
