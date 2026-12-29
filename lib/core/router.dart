@@ -61,7 +61,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         case AppAuthStatus.needsProfile:
           return location == '/profile-setup' ? null : '/profile-setup';
         case AppAuthStatus.ready:
-          final allowed = location == '/chats' ||
+          final allowed =
+              location == '/chats' ||
               location == '/contacts' ||
               location == '/settings' ||
               location == '/settings/appearance' ||
@@ -70,6 +71,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               location == '/new-group' ||
               location == '/profile-edit' ||
               location == '/about' ||
+              location.startsWith('/chats/') ||
               location.startsWith('/chat/') ||
               location.startsWith('/group/');
           return allowed ? null : '/chats';
@@ -85,10 +87,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/create-key',
         builder: (context, state) => const CreateKeyScreen(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       GoRoute(
         path: '/profile-setup',
         builder: (context, state) => const ProfileSetupScreen(),
@@ -96,6 +95,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/chats',
         builder: (context, state) => const AppShell(tabIndex: 0),
+        routes: [
+          // Вложенный маршрут чата: один go('/chats/chat/:id') сразу строит
+          // стек [список чатов, чат], поэтому свайп-назад/кнопка «Назад»
+          // возвращают на список (используется при открытии по push).
+          GoRoute(
+            path: 'chat/:chatId',
+            builder: (context, state) =>
+                ChatScreen(chatId: state.pathParameters['chatId']!),
+          ),
+        ],
       ),
       GoRoute(
         path: '/contacts',
@@ -135,10 +144,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/settings/appearance',
         builder: (context, state) => const AppearanceScreen(),
       ),
-      GoRoute(
-        path: '/about',
-        builder: (context, state) => const AboutScreen(),
-      ),
+      GoRoute(path: '/about', builder: (context, state) => const AboutScreen()),
       GoRoute(
         path: '/chat/:chatId',
         builder: (context, state) =>
@@ -154,11 +160,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     if (chatId == null || notifier.status != AppAuthStatus.ready) return;
     PushNavigation.pendingChatId.value = null;
     scheduleMicrotask(() {
-      // Сначала кладём в стек список чатов, потом открываем чат поверх него:
-      // иначе чат становится корневым экраном и «назад»/свайп сворачивает
-      // приложение вместо возврата на список.
-      router.go('/chats');
-      router.push('/chat/$chatId');
+      // Один go на вложенный маршрут: стек [список чатов, чат], иначе чат
+      // становится корневым экраном и «назад»/свайп сворачивает приложение.
+      router.go('/chats/chat/$chatId');
     });
   }
 
@@ -179,7 +183,9 @@ class AppRouterNotifier extends ChangeNotifier {
     required AuthRepository authRepository,
     required this.profileRepository,
   }) {
-    _authSubscription = authRepository.authStateChanges().listen(_onAuthChanged);
+    _authSubscription = authRepository.authStateChanges().listen(
+      _onAuthChanged,
+    );
   }
 
   final ProfileRepository profileRepository;
@@ -206,20 +212,23 @@ class AppRouterNotifier extends ChangeNotifier {
     }
 
     _setStatus(AppAuthStatus.loading);
-    _profileSubscription =
-        profileRepository.watchProfile(user.uid).listen(
-      (profile) {
-        _setStatus(
-          profile == null ? AppAuthStatus.needsProfile : AppAuthStatus.ready,
+    _profileSubscription = profileRepository
+        .watchProfile(user.uid)
+        .listen(
+          (profile) {
+            _setStatus(
+              profile == null
+                  ? AppAuthStatus.needsProfile
+                  : AppAuthStatus.ready,
+            );
+          },
+          onError: (Object error) {
+            // Профиль прочитать не удалось (например, нет сети при первом входе) —
+            // остаёмся на заставке; поток попробует переподключиться сам.
+            debugPrint('Не удалось прочитать профиль: $error');
+            _setStatus(AppAuthStatus.loading);
+          },
         );
-      },
-      onError: (Object error) {
-        // Профиль прочитать не удалось (например, нет сети при первом входе) —
-        // остаёмся на заставке; поток попробует переподключиться сам.
-        debugPrint('Не удалось прочитать профиль: $error');
-        _setStatus(AppAuthStatus.loading);
-      },
-    );
   }
 
   @override

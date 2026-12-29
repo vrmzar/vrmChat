@@ -1,0 +1,4 @@
+vrmChat 0.1.9 (build 0048)
+
+- Fixed going back from a chat opened via push notification: swipe-back and the Back button now return to the chat list
+- System Back on the Contacts, Settings and Profile tabs now returns to the chat list instead of minimizing the app

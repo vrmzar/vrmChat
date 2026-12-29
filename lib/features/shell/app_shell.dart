@@ -14,11 +14,34 @@ class AppShell extends StatelessWidget {
 
   final int tabIndex;
 
-  static const List<({String path, IconData icon, IconData activeIcon, String label})> tabs = [
-    (path: '/chats', icon: Icons.chat_bubble_outline, activeIcon: Icons.chat_bubble, label: 'Чаты'),
-    (path: '/contacts', icon: Icons.person_outline, activeIcon: Icons.person, label: 'Контакты'),
-    (path: '/settings', icon: Icons.settings_outlined, activeIcon: Icons.settings, label: 'Настройки'),
-    (path: '/profile', icon: Icons.account_circle_outlined, activeIcon: Icons.account_circle, label: 'Профиль'),
+  static const List<
+    ({String path, IconData icon, IconData activeIcon, String label})
+  >
+  tabs = [
+    (
+      path: '/chats',
+      icon: Icons.chat_bubble_outline,
+      activeIcon: Icons.chat_bubble,
+      label: 'Чаты',
+    ),
+    (
+      path: '/contacts',
+      icon: Icons.person_outline,
+      activeIcon: Icons.person,
+      label: 'Контакты',
+    ),
+    (
+      path: '/settings',
+      icon: Icons.settings_outlined,
+      activeIcon: Icons.settings,
+      label: 'Настройки',
+    ),
+    (
+      path: '/profile',
+      icon: Icons.account_circle_outlined,
+      activeIcon: Icons.account_circle,
+      label: 'Профиль',
+    ),
   ];
 
   @override
@@ -31,39 +54,47 @@ class AppShell extends StatelessWidget {
       _ => const ProfileScreen(),
     };
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      extendBody: true,
-      body: body,
-      bottomNavigationBar: GlassContainer(
-        radius: const BorderRadius.vertical(top: Radius.circular(22)),
-        padding: EdgeInsets.zero,
-        border: Border(
-          top: BorderSide(
-            color: Colors.white.withValues(
-              alpha: Theme.of(context).brightness == Brightness.dark
-                  ? 0.12
-                  : 0.7,
+    return PopScope(
+      // На вкладках «Контакты», «Настройки», «Профиль» системная кнопка
+      // «Назад»/свайп возвращают на список чатов, а не сворачивают приложение.
+      canPop: tabIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && tabIndex != 0) context.go('/chats');
+      },
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        extendBody: true,
+        body: body,
+        bottomNavigationBar: GlassContainer(
+          radius: const BorderRadius.vertical(top: Radius.circular(22)),
+          padding: EdgeInsets.zero,
+          border: Border(
+            top: BorderSide(
+              color: Colors.white.withValues(
+                alpha: Theme.of(context).brightness == Brightness.dark
+                    ? 0.12
+                    : 0.7,
+              ),
             ),
           ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
-            child: Row(
-              children: [
-                for (var i = 0; i < tabs.length; i++)
-                  Expanded(
-                    child: _NavItem(
-                      icon: i == tabIndex ? tabs[i].activeIcon : tabs[i].icon,
-                      label: tabs[i].label,
-                      selected: i == tabIndex,
-                      accent: colors.primary,
-                      onTap: () => context.go(tabs[i].path),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 4),
+              child: Row(
+                children: [
+                  for (var i = 0; i < tabs.length; i++)
+                    Expanded(
+                      child: _NavItem(
+                        icon: i == tabIndex ? tabs[i].activeIcon : tabs[i].icon,
+                        label: tabs[i].label,
+                        selected: i == tabIndex,
+                        accent: colors.primary,
+                        onTap: () => context.go(tabs[i].path),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
